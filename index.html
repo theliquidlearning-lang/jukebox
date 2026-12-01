@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#160B24">
+<title>Jukebox | Vota la que sigue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bar de noche, luz baja, una mano libre: frases cortas y botones grandes.
+   IDEA: cartel de atardecer en la costa: los votos tiñen cada canción como se tiñe el cielo.
+   PICTURE: una línea naranjo que crece bajo cada canción con los votos; en la pantalla, el sol del logo saliendo desde abajo.
+   COLOUR and TYPE: noche ciruela, un acento naranjo sol, rosa solo dentro del logo, turquesa solo para "tu voto"; Unbounded (la del logo) para canciones, reloj y títulos, Hanken Grotesk para el resto. Sin brillos, sin velos, sin degradados fuera del logo.
+   LAYOUT: celular en una columna; pantalla en dos: QR fijo a la izquierda, votación a la derecha. */
+:root{--night:#160B24;--dusk:#24103A;--plum:#33184F;--deep:#1C0D2E;--line:#4A2A6B;--edge:#8463A8;--sun:#FF9A3C;--sand:#FFEBD9;--mute:#C3AED3;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--night);color:var(--sand);font:16px/1.5 'Instrument Sans',system-ui,-apple-system,'Segoe UI',sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--sand)}
+:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.a{font-family:'Instrument Sans',sans-serif;font-weight:600;line-height:1.08;letter-spacing:-.01em}
+.wm{color:var(--sand);display:inline-flex;line-height:0;flex:none}
+.wm svg{height:1em;width:auto;display:block}
+.wm-sm{font-size:21px}.wm-md{font-size:32px}.wm-lg{font-size:clamp(28px,2vw,40px)}
+.seal{color:var(--sand);display:block;width:min(260px,64vw);height:auto}
+.grad{color:var(--sun)}
+
+/* barra demo */
+.demo{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding:8px max(3vw,12px);background:#0E0618;border-bottom:1px solid var(--line);font-size:14px}
+.demo a{padding:8px 12px;border-radius:999px;color:var(--mute);text-decoration:none;white-space:nowrap}
+.demo a[aria-current=page]{background:var(--plum);color:var(--sand)}
+.demo p{margin:0 0 0 auto;color:var(--mute);font-size:13px}
+
+/* invitado */
+.g{min-height:100svh;background:var(--night)}
+.col{max-width:520px;margin:0 auto;padding:18px 18px 28px;display:flex;flex-direction:column;gap:20px;min-height:100svh}
+.g-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.g-venue{color:var(--mute);font-size:15px;text-align:right}
+.np{display:flex;gap:10px;align-items:center;padding:11px 14px;border-radius:14px;background:var(--dusk);font-size:15px;line-height:1.3}
+.np b{font-weight:650}
+.np span{color:var(--mute)}
+.clock{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.clock-n{font-size:52px;line-height:.9;font-variant-numeric:tabular-nums}
+.clock-l{margin:0;font-size:18px;font-weight:600;text-align:right;max-width:12em;line-height:1.25}
+.track{height:6px;border-radius:3px;background:var(--plum);overflow:hidden;margin-top:-8px}
+.track i{display:block;height:100%;background:var(--sun);transform-origin:left;transition:transform .25s linear}
+.opts{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.opt{position:relative;width:100%;min-height:78px;padding:14px 70px 14px 16px;border:2px solid var(--line);border-radius:16px;background:var(--dusk);text-align:left;cursor:pointer;overflow:hidden;display:grid;align-content:center;gap:3px;transition:transform .12s}
+.opt:active:not(:disabled){transform:scale(.985)}
+.opt:disabled{cursor:default}
+.opt-fill{position:absolute;left:0;bottom:0;height:5px;width:0;background:var(--sun);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.opt-t{position:relative;font-size:21px}
+.opt-a{position:relative;font-size:15px;color:var(--mute)}
+.opt-m{position:relative;font-size:14px;font-weight:650;color:var(--sand)}
+.opt-p{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:20px}
+.opt.mine{border-color:var(--sand)}
+.opt.mine .opt-a{color:var(--sand)}
+.win{padding:28px 22px 24px;border-radius:22px;background:var(--dusk);text-align:left}
+.win p{margin:0}
+.win-l{color:var(--sun);font-weight:650}
+.win-t{margin:10px 0 6px!important;font-size:clamp(30px,8.5vw,46px);line-height:1.08}
+.win-a{font-size:19px}
+.win-n{margin-top:16px!important;color:var(--mute);font-size:14px}
+.idle h2{font-size:30px;margin:18px 0 10px}
+.idle p{margin:0;color:var(--mute)}
+.g-foot{margin-top:auto;color:var(--mute);font-size:13px;text-align:center}
+.msg{margin:auto 0;text-align:center}
+.msg h1{font-size:30px;margin:12px 0}
+.msg p{color:var(--mute);margin:0}
+
+/* pantalla */
+.tv{position:relative;min-height:100vh;overflow:hidden;display:grid;grid-template-columns:minmax(240px,31vw) minmax(0,1fr);gap:3.6vw;padding:4vh 4vw 20vh;background:var(--night)}
+/* Grano de película: una capa fija y quieta, apenas visible. */
+.grain::after{content:'';position:fixed;inset:0;z-index:40;pointer-events:none;opacity:.09;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* Arte de fondo: degradado de atardecer con grano, visto a través de vidrio estriado. Un solo lienzo, se mueve lento.
+   Abajo vive el color; arriba queda noche, donde están los títulos. Sin WebGL queda este degradado quieto. */
+.art{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none;background:linear-gradient(180deg,#160B24 0%,#160B24 40%,#1A2160 62%,#A4286E 82%,#FF9A3C 100%);transition:opacity 1.2s ease}
+.g{position:relative}
+.g>.col{position:relative;z-index:1}
+.tv.revealing .art{opacity:.45}
+.tv-qr{position:relative;z-index:1;align-self:start;background:var(--sand);color:var(--night);border-radius:28px;padding:2vw 2vw 1.6vw;display:grid;gap:.8vw;justify-items:center;text-align:center}
+.tv-qr svg{width:100%;height:auto;max-height:44vh}
+.tv-qr-t{margin:0;font-size:clamp(17px,1.7vw,34px);text-wrap:balance}
+.tv-qr-u{margin:0;font-size:clamp(16px,1.3vw,26px);color:#5B3E70;overflow-wrap:anywhere}
+.tv-main{position:relative;z-index:1;display:flex;flex-direction:column;gap:2.2vh}
+.tv-head{display:flex;justify-content:space-between;align-items:center;gap:2vw;flex-wrap:wrap;margin-bottom:3vh}
+.tv-np{margin:0;color:var(--mute);font-size:clamp(14px,1.3vw,25px)}
+.tv-np b{color:var(--sand);font-weight:650}
+.tv-title{display:flex;justify-content:space-between;align-items:flex-end;gap:2vw}
+.tv-h{margin:0;font-size:clamp(32px,4.2vw,86px);line-height:1}
+.tv-clock{font-size:clamp(32px,4.2vw,86px);line-height:.92;font-variant-numeric:tabular-nums;color:var(--sun)}
+.bars{list-style:none;margin:0;padding:0;display:grid;gap:1.3vh}
+.bar{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2vw;padding:1.4vh 1.6vw;border-radius:18px;background:var(--dusk);overflow:hidden;min-height:8vh}
+.bar-fill{position:absolute;left:0;bottom:0;height:.9vh;min-height:6px;width:0;background:var(--sun);transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.bar-x{position:relative;display:grid}
+.bar-t{font-size:clamp(18px,1.9vw,40px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-a{font-size:clamp(16px,1.4vw,28px);color:var(--mute)}
+.bar-n{position:relative;text-align:right;font-size:clamp(18px,1.9vw,40px)}
+.bar-n small{display:block;font:600 clamp(16px,1.4vw,28px)/1.3 'Instrument Sans',sans-serif;color:var(--mute)}
+.tv-total{margin:0;color:var(--sand);font-size:clamp(16px,1.4vw,28px)}
+.tv-idle{display:grid;gap:2vh;align-content:center;min-height:52vh}
+.tv-idle h1{margin:0;font-size:clamp(36px,4.8vw,100px);line-height:.95}
+.tv-idle p{margin:0;font-size:clamp(16px,1.6vw,30px);color:var(--mute)}
+.reveal{position:absolute;inset:0 0 0 38.6vw;z-index:5;display:grid;place-content:center start;text-align:left;padding:4vh 4vw 20vh 0;background:none;animation:rise .8s cubic-bezier(.2,.8,.2,1)}
+.reveal p{margin:0}
+.reveal-l{font-size:clamp(18px,2vw,38px);color:var(--sun);font-weight:650}
+.reveal-t{font-size:clamp(40px,7vw,150px);line-height:1.04;margin:1.4vh 0!important;padding:0 .05em}
+.reveal-a{font-size:clamp(20px,2.6vw,50px)}
+.reveal-n{margin-top:2vh!important;color:var(--mute);font-size:clamp(14px,1.3vw,24px)}
+.tv.revealing>.tv-main{visibility:hidden}
+@media (max-width:800px){.reveal{inset:0;background:var(--night);padding:6vw}.tv.revealing>.tv-qr{visibility:hidden}}
+@keyframes rise{from{opacity:0;transform:translateY(4vh) scale(.98)}to{opacity:1;transform:none}}
+.tv-tools{position:absolute;left:4vw;bottom:1.4vh;z-index:6;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.tv-tools button{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--night);cursor:pointer}
+@media (max-width:800px){.tv{grid-template-columns:1fr;padding-bottom:22vh}.tv-qr{max-width:360px;justify-self:center;padding:20px}.tv-qr svg{max-height:none}}
+
+/* cola de pedidos */
+.find{display:grid;gap:8px}
+.find input{width:100%;min-height:52px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--edge);background:var(--deep);font-size:17px}
+.res,.q{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.res button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--edge);background:var(--deep);cursor:pointer}
+.res button:disabled{opacity:.55;cursor:default}
+.res b{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res small{grid-column:1;color:var(--mute);font-size:14px}
+.res em{grid-row:1/3;grid-column:2;font-style:normal;color:var(--sun);font-weight:650;font-size:14px}
+.q-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:6px 0 0}
+.q-h h2{margin:0;font-size:22px}
+.q-h span{color:var(--mute);font-size:14px}
+.q li{display:grid;grid-template-columns:1.5em minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:16px;background:var(--dusk);border:1.5px solid var(--line)}
+.q li.next{border-color:var(--sun)}
+.q-pos{color:var(--mute);font-variant-numeric:tabular-nums}
+.q-t{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-a{display:block;color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-v{min-width:68px;min-height:48px;padding:0 10px;border-radius:12px;border:1.5px solid var(--edge);background:var(--night);font-weight:650;cursor:pointer;font-variant-numeric:tabular-nums}
+.q-v[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:var(--night)}
+.q-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.q-acts .btn{min-height:40px;padding:0 12px;font-size:14px}
+.tv-now-l{margin:0;color:var(--sun);font-weight:650;font-size:clamp(16px,1.6vw,30px)}
+.tv-now-t{margin:.6vh 0 0;font-size:clamp(34px,5.2vw,104px);line-height:1.04}
+.tv-now-a{margin:0 0 2.4vh;font-size:clamp(18px,2.2vw,44px)}
+.tv-next{margin:0;color:var(--mute);font-size:clamp(15px,1.4vw,26px)}
+.tv-ad{position:relative;z-index:2;margin-top:2.4vh;display:flex;align-items:baseline;gap:.4vh 1.4vw;flex-wrap:wrap;background:var(--sand);color:var(--night);border-radius:22px;padding:2vh 2vw}
+.tv-ad b{font:600 clamp(18px,2.2vw,44px)/1.1 'Instrument Sans',sans-serif}
+.tv-ad span{font-size:clamp(15px,1.5vw,28px)}
+.tv-ad small{margin-left:auto;font-size:clamp(12px,1vw,18px);color:#5B3E70}
+.mini{min-height:120px!important}
+
+/* panel */
+.p{min-height:100vh;background:var(--night)}
+.p-wrap{max-width:760px;margin:0 auto;padding:14px max(4vw,16px) 64px}
+.p-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0 14px}
+.p-top h1{margin:0;font-size:17px;font-weight:600;color:var(--mute);text-align:right}
+.menu{position:relative;margin-bottom:16px}
+.menu-btn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:0 18px;border-radius:14px;border:1.5px solid var(--edge);background:var(--dusk);cursor:pointer;font-weight:650;font-size:17px;text-align:left}
+.menu-btn::after{content:'';flex:none;width:9px;height:9px;border-right:2px solid var(--sand);border-bottom:2px solid var(--sand);transform:translateY(-3px) rotate(45deg);transition:transform .2s}
+.menu-btn[aria-expanded=true]::after{transform:translateY(2px) rotate(-135deg)}
+.menu-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;margin:0;padding:6px;list-style:none;background:var(--dusk);border:1.5px solid var(--edge);border-radius:14px;display:grid;gap:2px;transform-origin:top;animation:drop .16s ease-out}
+[hidden]{display:none!important}
+.menu-list button{width:100%;text-align:left;min-height:48px;padding:0 14px;border:0;border-radius:10px;background:none;color:var(--sand);cursor:pointer;font-size:16px}
+.menu-list button:hover{background:var(--plum)}
+.menu-list button[aria-current=true]{background:var(--plum);font-weight:650}
+@keyframes drop{from{opacity:0;transform:scaleY(.96)}to{opacity:1;transform:none}}
+.card{background:var(--dusk);border-radius:18px;padding:18px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--mute)}
+.card>p{margin:0 0 12px}
+.big-t{font-size:26px;margin:0}
+.big-a{margin:2px 0 14px;color:var(--mute);font-size:17px}
+.btn{min-height:48px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--plum);cursor:pointer;font-weight:650;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;color:var(--sand)}
+.btn.primary{background:var(--sun);border:0;color:#1A0A1F}
+.btn.big{width:100%;min-height:64px;font-size:19px}
+.btn.ghost{background:none}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>input{flex:1 1 220px}
+.stack{display:grid;gap:8px;margin-top:12px}
+input[type=text],input[type=password],select,textarea{width:100%;min-height:48px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--edge);background:var(--deep);font-size:16px}
+::placeholder{color:var(--mute);opacity:1}
+
+textarea{min-height:340px;line-height:1.55;resize:vertical}
+label{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
+.check{display:flex;gap:10px;align-items:center;color:var(--sand);font-size:16px;margin-top:16px}
+.check input{appearance:none;-webkit-appearance:none;flex:none;margin:0;width:22px;height:22px;border:2px solid var(--mute);background:var(--deep);border-radius:6px;cursor:pointer}
+.check input[type=radio]{border-radius:50%}
+.check input:checked{background:var(--sun);border-color:var(--sun)}
+.pl{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.pl li{position:relative;overflow:hidden;border-radius:12px;background:var(--deep);padding:10px 70px 10px 12px;display:grid}
+.pl-fill{position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--sun);transition:width .6s}
+.pl-t{position:relative;font-weight:650}
+.pl-a{position:relative;color:var(--mute);font-size:14px}
+.pl-n{position:absolute;right:12px;top:50%;transform:translateY(-50%);font:700 18px/1 'Instrument Sans',sans-serif;font-variant-numeric:tabular-nums}
+.opt-p,.bar-n{font-family:'Instrument Sans',sans-serif!important;font-weight:700!important;font-variant-numeric:tabular-nums}
+.live{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
+.live .a{font-size:34px;color:var(--sun);font-variant-numeric:tabular-nums}
+.hl{list-style:none;margin:0;padding:0;display:grid}
+.hl-day{font-size:13px;color:var(--mute);padding:14px 0 6px}
+.hl-day::first-letter{text-transform:uppercase}
+.hl-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}
+.hl-time{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
+.hl-song{display:grid}.hl-song span{color:var(--mute);font-size:14px}
+.hl-votes{font-size:14px;white-space:nowrap}
+.hint{color:var(--mute);font-size:14px;margin:8px 0 0}
+.err{color:var(--sand);font-weight:650;min-height:1.5em;margin:8px 0 0}
+.gate{max-width:380px;margin:10vh auto 0;padding:0 20px 40px;display:grid}
+.gate h1{font-size:22px;margin:18px 0 4px}
+.gate .btn{margin-top:14px}
+.link{display:block;padding:12px;border-radius:12px;background:var(--deep);overflow-wrap:anywhere;font-size:15px;margin-bottom:10px}
+.qr-mini{background:var(--sand);color:var(--night);border-radius:16px;padding:14px;width:min(240px,100%)}
+.qr-mini svg{display:block;width:100%;height:auto}
+.toast{position:fixed;left:50%;bottom:22px;z-index:40;transform:translateX(-50%);max-width:calc(100% - 32px);background:var(--sand);color:var(--night);padding:11px 16px;border-radius:12px;font-weight:650;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+
+/* QR imprimible */
+.qrp{min-height:100vh;background:#160B24;color:#160B24;display:grid;place-items:center;padding:32px 20px 0;position:relative;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.poster{position:relative;z-index:1;width:min(460px,100%);display:grid;gap:18px;justify-items:start;text-align:left;background:#fff;border-radius:28px;padding:34px 32px 30px;margin:0 0 32px}
+.poster h1{font-size:clamp(28px,6.5vw,40px);line-height:1.05;margin:0}
+.poster p{margin:0;font-size:18px;max-width:26em}
+.poster svg.qr{width:min(320px,74vw);height:auto;display:block;margin-left:-8px}
+.poster .venue{font-size:20px;font-weight:650}
+.qrp .wm{color:#160B24;margin-bottom:12px}
+@media print{.demo,.noprint{display:none!important}.qrp{min-height:100vh;padding:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.grain::after{display:none}}
+
+/* ===== Sistema v7: una sola línea =====
+   1. El arte es el fondo. Nada lleva relleno encima: las listas son filas con una línea fina.
+   2. Arena para el texto, naranjo sol solo para tu acción. Papel arena solo en lo que el local quiere que uses: el QR y el anuncio.
+   3. Unbounded (la letra del logo) solo en grande: la canción que suena y los relojes. Todo lo demás, Instrument Sans.
+   4. Un radio (10px) para lo poco que tiene caja. */
+:root{--r:10px;--hair:rgba(255,235,217,.2);--mute:rgba(255,235,217,.68);--line:var(--hair);--edge:rgba(255,235,217,.42);--dusk:transparent;--plum:transparent;--deep:transparent}
+body{font-family:'Instrument Sans',system-ui,sans-serif}
+button,input,select,textarea{font-family:inherit;touch-action:manipulation}
+.a{font-family:'Instrument Sans',sans-serif;font-weight:700;letter-spacing:-.01em;line-height:1.15}
+.tv-now-t,.tv-clock,.clock-n,.reveal-t,.tv-h,.tv-idle h1,.win-t,.tv-qr-t,.tv-ad b{font-family:'Unbounded','Instrument Sans',sans-serif;font-weight:700;letter-spacing:-.02em}
+.btn,.menu-btn,input[type=text],input[type=password],select,textarea,.opt,.menu-list,.toast,.tv-qr,.tv-ad,.poster,.win,.q-v{border-radius:var(--r)}
+.btn,.q-v,.res button{transition:transform .12s ease-out,background-color .15s ease-out}
+.btn:active,.q-v:active,.res button:active{transform:translateY(1px)}
+.btn{border:1.5px solid var(--edge)}
+.btn.primary{border:0}
+.btn.ghost{border-color:transparent;color:var(--mute)}
+.menu-list{background:var(--night);border:1px solid var(--edge)}
+.card{background:none;border-radius:0;border-top:1px solid var(--hair);padding:18px 0;margin:0}
+.np{background:none;padding:0;border-radius:0;color:var(--mute)}
+.np b{color:var(--sand)}
+.g .art{top:auto;bottom:0;height:46vh;-webkit-mask-image:linear-gradient(180deg,transparent,#000 45%);mask-image:linear-gradient(180deg,transparent,#000 45%)}
+.g>.col{padding-bottom:40vh}
+.find input{border:0;border-bottom:1.5px solid var(--sand);border-radius:0;background:none;padding:10px 0;min-height:56px;font-size:20px;font-weight:500}
+.find input::placeholder{color:var(--mute)}
+.find input:focus{outline:0;border-bottom-color:var(--sun);box-shadow:0 1.5px 0 var(--sun)}
+.res,.q{gap:0}
+.res button{border:0;border-bottom:1px solid var(--hair);border-radius:0;background:none;padding:10px 0;min-height:64px}
+.res b{font-size:17px;font-weight:600}
+.res em{font-size:15px}
+.res button:disabled em{color:var(--mute)}
+.q-h{margin-top:14px}
+.q-h h2{font-size:14px;font-weight:500;color:var(--mute);letter-spacing:0}
+.q li{background:none;border:0;border-bottom:1px solid var(--hair);border-radius:0;padding:10px 0;grid-template-columns:minmax(0,1fr) auto;min-height:68px}
+.q li.next{border-color:var(--hair)}
+.q-t{font-size:17px;font-weight:600;white-space:normal}
+.q-a{font-size:14px}
+.q-v{min-width:56px;min-height:48px;background:none;border:1.5px solid var(--edge);font-size:17px;font-weight:600}
+.q-v[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:var(--night)}
+.p .q li{grid-template-columns:minmax(0,1fr) auto}
+.tv .bar{background:none;border-radius:0;border-bottom:1px solid var(--hair);padding:1.5vh 0;min-height:0}
+.tv .bar-t{font-weight:600}
+.tv .bar-n{color:var(--sand)}
+.tv-ad b{font-size:clamp(17px,2vw,40px)}
+.stat{list-style:none;margin:10px 0 0;padding:0;font-size:14px;color:var(--mute)}
+.stat li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--hair)}
+.stat b{color:var(--sand);font-variant-numeric:tabular-nums}
+/* v7.1: el vidrio estriado también en chico. Aparece en tres lugares con sentido: la carátula de lo que suena, tu voto y la línea del buscador. */
+.glass{background-image:repeating-linear-gradient(90deg,rgba(22,11,36,.28) 0 1px,rgba(255,255,255,.06) 1px 2px,transparent 2px 7px),linear-gradient(165deg,#FF9A3C 0%,#FF3D8B 48%,#3A2A8C 82%,#160B24 100%);background-size:auto,100% 220%;animation:drift 16s ease-in-out infinite alternate}
+@keyframes drift{from{background-position:0 0,0 0}to{background-position:0 0,0 100%}}
+.now{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center}
+.now .glass{width:64px;height:64px;border-radius:var(--r);display:block}
+.now p{margin:0}
+.now-l{font-size:13px;color:var(--mute)}
+.now-t{font-family:'Unbounded','Instrument Sans',sans-serif;font-weight:700;font-size:20px;line-height:1.15;letter-spacing:-.02em;margin:2px 0 3px!important;overflow-wrap:anywhere}
+.now-a{font-size:15px;color:var(--mute)}
+.now-t{color:var(--sand)}
+.find input,.find input:focus{border:0;box-shadow:none;background:linear-gradient(90deg,var(--sand),var(--sand)) bottom/100% 1.5px no-repeat}
+.find input:focus{background-image:linear-gradient(90deg,#FF9A3C,#FF3D8B);background-size:100% 2px}
+.q-v[aria-pressed=true]{background:linear-gradient(180deg,#FF9A3C,#FF3D8B);border-color:transparent;color:var(--night)}
+/* escala de texto: 13 etiqueta, 15 secundario, 17 fila, 20 buscador y título, y de ahí salta a los tamaños de pantalla */
+.g-venue,.q-a,.res small,.res em{font-size:15px}
+.q-h h2{font-size:13px}
+.q-t,.res b{font-size:17px;line-height:1.25}
+.big-t{font-family:'Unbounded','Instrument Sans',sans-serif;font-weight:700;font-size:22px;letter-spacing:-.02em;line-height:1.15}
+.big-a{font-size:15px}
+.card h2,label{font-size:13px}
+.tv-now-t{font-size:clamp(34px,5.6vw,112px);line-height:1}
+.tv-now-a{font-size:clamp(18px,2vw,40px);color:var(--mute)}
+.tv-next{font-size:clamp(13px,1.1vw,22px)}
+.tv .bar-t{font-size:clamp(18px,1.9vw,38px)}
+.tv .bar-a{font-size:clamp(15px,1.3vw,26px)}
+.tv .bar-n{font-size:clamp(18px,1.9vw,38px)}
+/* v7.2: la letra del logo en todo lo que se lee primero o se toca; el degradado del sol en todo lo que es acción. */
+:root{--sunset:linear-gradient(180deg,#FF9A3C,#FF3D8B);--disp:'Unbounded','Instrument Sans',sans-serif}
+body{font-size:17px}
+.q-t,.res b,.q-v,.btn,.menu-btn,.menu-list button,.tv .bar-t,.tv .bar-n,.opt-t,.pl-t,.hl-song b,.gate h1,.idle h2,.msg h1{font-family:var(--disp);font-weight:600;letter-spacing:-.015em}
+.q-t,.res b{font-size:16px;line-height:1.3}
+.q-a,.res small,.g-venue,.now-a,.big-a,.hint{font-size:16px}
+.now-l,.q-h h2,.card h2,label{font-size:14px}
+.now-t{font-size:22px}
+.find input{font-size:21px;min-height:60px}
+.btn{font-size:14px;min-height:52px}
+.btn.big{font-size:17px;min-height:68px}
+.btn.primary,.q-v[aria-pressed=true],.res em{background:var(--sunset);color:var(--night);border:0}
+.res em{font-family:var(--disp);font-weight:600;font-size:13px;padding:13px 16px;border-radius:var(--r);min-width:74px;text-align:center}
+.res button:disabled em{background:none;color:var(--mute);border:1.5px solid var(--hair);padding:11.5px 14.5px}
+.q-v{font-size:16px;min-width:60px;min-height:52px}
+.q li{min-height:76px}
+.res button{min-height:76px}
+.check{font-size:17px}
+.check input:checked{background:var(--sunset);border-color:transparent}
+.tv-next{font-size:clamp(14px,1.3vw,26px)}
+/* v7.3: botones de vidrio, al estilo del vidrio de iPhone (aproximación web): translúcidos, con desenfoque de lo que hay detrás y un filo de luz arriba.
+   El degradado queda solo para tu voto y el único botón principal de cada pantalla. */
+.btn,.q-v,.res em,.menu-btn{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);color:var(--sand);
+  -webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(0,0,0,.25)}
+.btn,.res em{border-radius:999px}
+.q-v,.menu-btn{border-radius:16px}
+.res em{padding:12px 18px}
+.btn.primary,.q-v[aria-pressed=true]{background:var(--sunset);border-color:transparent;color:var(--night);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+.btn.ghost{background:none;border-color:transparent;box-shadow:none;color:var(--mute);-webkit-backdrop-filter:none;backdrop-filter:none}
+.res button:disabled em{background:none;box-shadow:none;border:1px solid var(--hair);color:var(--mute)}
+@media (prefers-reduced-transparency:reduce){.btn,.q-v,.res em,.menu-btn{background:#2A2038;-webkit-backdrop-filter:none;backdrop-filter:none}}
+.pair{display:grid;place-items:center;grid-template-columns:1fr;padding:6vh 6vw 24vh}
+.pair-box{position:relative;z-index:1;display:grid;gap:3vh;justify-items:center;text-align:center}
+.pair-code{margin:0;font-family:var(--disp);font-weight:700;font-size:clamp(56px,13vw,240px);letter-spacing:.04em;line-height:1}
+.pair-msg{margin:0;font-size:clamp(17px,2vw,40px);color:var(--mute);max-width:24em}
+#tv-code{flex:1;min-width:0}
+</style>
+</head>
+<body>
+<div id="app"><p style="padding:24px;font-family:system-ui;color:#C3AED3">Cargando…</p></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+// Copyright (c) 2009 Kazuhiko Arase
+// Licensed under the MIT license:
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,(function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1}))},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(t,r){var e=n("友");if(2!=e.length||38726!=(e[0]<<8|e[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}((function(){return qrcode}));
+</script>
+<script>
+{
+// =====================================================================
+// CONFIGURACIÓN: lo único que se edita al instalar
+// Sin SUPABASE_URL la app corre en modo demo (datos solo en este navegador).
+// =====================================================================
+const CONFIG = {
+  SUPABASE_URL: 'https://smfsmekwnxydsnufxodm.supabase.co',   // ej: https://abcdefgh.supabase.co
+  SUPABASE_KEY: 'sb_publishable__gN2yMmGhnAu7BwqnYK77A_2FgiwL-k',   // anon / publishable key (es pública, va en el navegador)
+  SPOTIFY_CLIENT_ID: '' // opcional: Client ID de tu app de Spotify. Vacío = cada local pega el suyo en el panel.
+};
+const DEMO = !CONFIG.SUPABASE_URL;
+const DEMO_CATALOG = [['Bad Bunny','Tití me preguntó'],['Bad Bunny','Me porto bonito'],['Bad Bunny','Dákiti'],['Karol G','Provenza'],['Karol G','TQG'],['Karol G','Bichota'],['Feid','Normal'],['Feid','Luna'],['Shakira','Hips Don\'t Lie'],['Shakira','Waka Waka'],['Daddy Yankee','Gasolina'],['Don Omar','Danza Kuduro'],['Los Bunkers','Bailando solo'],['Los Bunkers','Llueve sobre la ciudad'],['Los Prisioneros','Tren al sur'],['Los Prisioneros','El baile de los que sobran'],['Los Tres','Déjate caer'],['Chico Trujillo','Loca'],['Chico Trujillo','Medallita'],['Mon Laferte','Tu falta de querer'],['Mon Laferte','Amárrame'],['Soda Stereo','De música ligera'],['Soda Stereo','Persiana americana'],['Gustavo Cerati','Crimen'],['Dua Lipa','Levitating'],['Dua Lipa','Houdini'],['The Weeknd','Blinding Lights'],['Daft Punk','Get Lucky'],['Daft Punk','One More Time'],['Queen','Don\'t Stop Me Now'],['Michael Jackson','Billie Jean'],['ABBA','Dancing Queen'],['Bee Gees','Stayin\' Alive'],['Juanes','La camisa negra'],['Rosalía','Despechá'],['Quevedo','Quédate'],['Rauw Alejandro','Todo de ti'],['Calvin Harris','Feel So Close'],['Miley Cyrus','Flowers'],['Toto','Africa']].map(([a, t]) => ({ a, t }));
+
+const DEMO_SONGS = [
+  ['Soda Stereo','De música ligera'],['Los Prisioneros','Tren al sur'],['Mon Laferte','Tu falta de querer'],
+  ['Daft Punk','Get Lucky'],['Dua Lipa','Levitating'],['Bad Bunny','Tití me preguntó'],
+  ['The Weeknd','Blinding Lights'],['Gustavo Cerati','Crimen'],['Karol G','Provenza'],
+  ['Rosalía','Despechá'],['Fleetwood Mac','Dreams'],['Michael Jackson','Billie Jean'],
+  ['Los Bunkers','Bailando solo'],['Calvin Harris','Feel So Close'],['Toto','Africa'],
+  ['Juanes','La camisa negra'],['Shakira','Hips Don\'t Lie'],['Chico Trujillo','Loca'],
+  ['Bee Gees','Stayin\' Alive'],['Kygo & Whitney Houston','Higher Love'],['Miley Cyrus','Flowers'],
+  ['Mora','Volando'],['Cris MJ','Una noche en Medellín'],['Phil Collins','In the Air Tonight']
+].map(([a,t]) => ({ a, t }));
+
+const ERR = {
+  PIN_INCORRECTO: 'PIN incorrecto.',
+  BLOQUEADO: 'Demasiados intentos. El panel queda bloqueado 10 minutos.',
+  LOCAL_NO_EXISTE: 'Este local no existe. Revisa el enlace.',
+  LISTA_CORTA: 'La lista necesita al menos 2 canciones disponibles.',
+  LISTA_INVALIDA: 'La lista no es válida (máximo 3000 canciones).',
+  SIN_GANADORA: 'No hay una ganadora pendiente.',
+  RONDA_CERRADA: 'La ronda ya cerró. Espera la siguiente.',
+  OPCION: 'Esa opción no existe.',
+  RED: 'Sin conexión. Revisa internet e intenta de nuevo.',
+  BLOQUEADA: 'Esa canción no está disponible en este local.',
+  YA_SONO: 'Esa canción sonó hace poco. Prueba con otra.',
+  LIMITE: 'Ya tienes 3 pedidos en la cola. Espera a que suene uno.',
+  CODIGO: 'Ese código no existe o ya venció. Revisa el que muestra el televisor.',
+  SP_SIN_DISPOSITIVO: 'Abre Spotify en el equipo del local y pon play.',
+  SP_AUTH: 'Spotify no autorizó la conexión. Intenta conectar de nuevo.',
+  SP_NO: 'Spotify no está conectado en este equipo.'
+};
+const errText = r => (r && ERR[r.error]) || 'Algo falló. Intenta de nuevo.';
+
+// ---------- utilidades ----------
+const NS = 'http://www.w3.org/2000/svg';
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const fmtTime = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+const durLabel = n => { const m = Math.floor(n / 60), s = n % 60; if (!m) return n + ' segundos'; return m + (m === 1 ? ' minuto' : ' minutos') + (s ? ' y ' + s + ' segundos' : ''); };
+const songKey = s => (s.a || '').toLowerCase() + '|' + (s.t || '').toLowerCase();
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
+  sget(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
+  sset(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} }
+};
+let devId = store.get('list-device');
+if (!devId) { devId = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)); store.set('list-device', devId); }
+const myVotes = {};
+const getVote = rid => { if (rid in myVotes) return myVotes[rid]; const v = store.get('list-vote-' + rid); return v == null ? null : +v; };
+const setVote = (rid, i) => { myVotes[rid] = i; store.set('list-vote-' + rid, i == null ? null : String(i)); };
+
+function parseLine(line) {
+  const s = line.trim(); if (!s) return null;
+  const m = s.split(/\s+[-–—]\s+/);
+  return m.length > 1 ? { a: m[0].trim().slice(0, 120), t: m.slice(1).join(' - ').trim().slice(0, 120) } : { a: '', t: s.slice(0, 120) };
+}
+function parseList(text) {
+  const seen = new Set(), out = [];
+  for (const line of text.split('\n')) { const s = parseLine(line); if (s && !seen.has(songKey(s))) { seen.add(songKey(s)); out.push(s); } }
+  return out;
+}
+const fmtLine = s => s.a ? s.a + ' - ' + s.t : s.t;
+
+let toastT;
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+
+function qrSvg(text) {
+  const svg = document.createElementNS(NS, 'svg');
+  try {
+    const q = qrcode(0, 'M'); q.addData(text); q.make();
+    const n = q.getModuleCount(); let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
+    svg.setAttribute('viewBox', '-2 -2 ' + (n + 4) + ' ' + (n + 4));
+    svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Código QR para votar'); svg.setAttribute('class', 'qr');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'currentColor'); svg.append(p);
+  } catch { svg.setAttribute('viewBox', '0 0 10 10'); }
+  return svg;
+}
+let wmN = 0;
+// Logo como trazos (no depende de fuentes). Se regenera con tools/logo_gen.py.
+const LOGO_LINE = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 596.9 78.2\" aria-hidden=\"true\"><g fill=\"currentColor\" transform=\"translate(0.00 76.60) scale(0.10000 -0.10000)\"><path transform=\"translate(0 0)\" d=\"M18 369H221V344Q221 256 257.5 209.5Q294 163 379 163Q462 163 500.0 206.5Q538 250 538 328V750H745V317Q745 213 699.0 138.0Q653 63 571.0 23.5Q489 -16 379 -16Q271 -16 189.5 25.0Q108 66 63.5 143.5Q19 221 19 328Z\"/><path transform=\"translate(808 0)\" d=\"M267 335Q267 284 286.5 246.5Q306 209 344.5 189.0Q383 169 439 169Q496 169 534.0 189.0Q572 209 591.0 246.5Q610 284 610 335V750H818V325Q818 222 770.5 145.5Q723 69 638.0 26.5Q553 -16 439 -16Q326 -16 240.5 26.5Q155 69 107.5 145.5Q60 222 60 325V750H267Z\"/><path transform=\"translate(1688 0)\" d=\"M70 0V750H276V165L221 208L646 750H865L257 0ZM428 358 580 484 875 0H640Z\"/><path transform=\"translate(2560 0)\" d=\"M711 450V300H162V450ZM303 375 254 74 170 168H744V0H47L104 375L47 750H739V582H170L254 676Z\"/><path transform=\"translate(3356 0)\" d=\"M578 367 595 406Q682 404 738.5 379.5Q795 355 823.0 311.5Q851 268 851 211Q851 150 823.0 102.5Q795 55 739.5 27.5Q684 0 601 0H47L105 385L47 750H581Q685 750 743.0 701.5Q801 653 801 567Q801 520 779.0 477.0Q757 434 708.5 404.5Q660 375 578 367ZM252 48 172 145H545Q590 145 615.0 167.0Q640 189 640 228Q640 267 613.0 290.5Q586 314 533 314H225V456H505Q541 456 565.5 477.5Q590 499 590 536Q590 566 569.0 585.5Q548 605 509 605H173L252 702L303 385Z\"/><path transform=\"translate(5099.0 0)\" d=\"M513 327V453L881 0H626L383 314H485L241 0H-11L359 452V328L11 750H270L490 466H388L605 750H860Z\"/></g><defs><linearGradient id=\"g__ID__0\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"0.00\" x2=\"0\" y2=\"78.20\"><stop offset=\"0\" stop-color=\"#FF9A3C\"/><stop offset=\"1\" stop-color=\"#FF3D8B\"/></linearGradient><clipPath id=\"c__ID__0\"><circle cx=\"466.90\" cy=\"39.10\" r=\"39.10\"/></clipPath></defs><g clip-path=\"url(#c__ID__0)\" fill=\"url(#g__ID__0)\"><rect x=\"427.80\" y=\"0.00\" width=\"78.20\" height=\"40.66\"/><rect x=\"427.80\" y=\"43.79\" width=\"78.20\" height=\"7.82\"/><rect x=\"427.80\" y=\"55.52\" width=\"78.20\" height=\"6.26\"/><rect x=\"427.80\" y=\"66.47\" width=\"78.20\" height=\"4.69\"/><rect x=\"427.80\" y=\"75.07\" width=\"78.20\" height=\"3.13\"/></g></svg>";
+const svgEl = src => { const t = document.createElement('template'); t.innerHTML = src.replace(/__ID__/g, 'jb' + (++wmN)); return t.content.firstChild; };
+const wordmark = size => h('span', { class: 'wm wm-' + size, role: 'img', 'aria-label': 'Jukebox' }, svgEl(LOGO_LINE));
+
+// Horizonte: el sol de la O. Las rayas nacen bajo la mitad y bajan engrosándose, como un sol que se pone.
+// ---------- arte de fondo ----------
+// Degradado de atardecer con grano, visto a través de vidrio estriado (WebGL, un solo lienzo para toda la app).
+const ART = (() => {
+  const c = document.createElement('canvas'); c.className = 'art'; c.setAttribute('aria-hidden', 'true');
+  const MODES = { tv: [.95, .3, 1], guest: [.95, .62, .9], poster: [1, .55, 1] }; // brillo, altura del atardecer, fuerza del vidrio
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, small = matchMedia('(max-width: 760px)').matches;
+  const FPS = small ? 24 : 30, SCALE = .5, seed = Math.random() * 60;
+  let gl = null, mode = MODES.tv, u = {}, running = false, last = 0;
+  try { gl = c.getContext('webgl', { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: true, powerPreference: 'low-power' }); } catch {}
+  if (gl) {
+    const fs = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 R;uniform float T,RIB;uniform vec3 M;
+float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){float v=0.,a=.55;for(int i=0;i<3;i++){v+=a*ns(p);p=p*2.03+vec2(1.7,9.2);a*=.45;}return v/.9;}
+vec3 pal(float x){vec3 c=vec3(.086,.043,.141);
+c=mix(c,vec3(.10,.13,.37),smoothstep(.16,.36,x));c=mix(c,vec3(.42,.11,.40),smoothstep(.36,.54,x));
+c=mix(c,vec3(1.,.24,.55),smoothstep(.52,.70,x));c=mix(c,vec3(1.,.60,.24),smoothstep(.68,.86,x));c=mix(c,vec3(1.,.84,.64),smoothstep(.9,1.04,x));return c;}
+void main(){vec2 fc=gl_FragCoord.xy;float rx=fc.x/RIB,fr=fract(rx);
+float sx=(floor(rx)+.5+(fr-.5)*4.)*RIB;vec2 uv=vec2(mix(fc.x,sx,M.z),fc.y)/R;
+vec2 p=vec2(uv.x*R.x/R.y,uv.y)*1.15;float t=T*.045;
+vec2 q=vec2(fb(p+vec2(0.,t)),fb(p+vec2(5.2,1.3)-vec2(t*.8,0.)));
+float f=fb(p+2.2*q+vec2(t*.6,-t*.3));
+float e=abs(uv.x-.5)*2.;float v=f*.95+(M.y-uv.y)*1.5+e*e*e*.32-.2;
+vec3 col=pal(clamp(v,0.,1.))*M.x;
+float sh=mix(.9,1.06,fr)-.22*smoothstep(.9,1.,fr);col*=mix(1.,sh,M.z);
+col+=(hs(fc)-.5)*.05;gl_FragColor=vec4(col,1.);}`;
+    const sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); return x; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) gl = null;
+    else {
+      gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      for (const k of ['R', 'T', 'RIB', 'M']) u[k] = gl.getUniformLocation(pr, k);
+    }
+  }
+  c.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; });
+  const render = now => {
+    if (!gl || !c.isConnected) return;
+    const w = Math.max(2, Math.round(c.clientWidth * SCALE)), hh = Math.max(2, Math.round(c.clientHeight * SCALE));
+    if (c.width !== w || c.height !== hh) { c.width = w; c.height = hh; gl.viewport(0, 0, w, hh); }
+    gl.uniform2f(u.R, w, hh); gl.uniform1f(u.T, seed + (still ? 0 : now / 1000)); gl.uniform1f(u.RIB, (small ? 18 : 24) * SCALE); gl.uniform3f(u.M, mode[0], mode[1], mode[2]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  const frame = now => {
+    if (!c.isConnected || !gl) { running = false; return; }
+    requestAnimationFrame(frame);
+    if (now - last >= 1000 / FPS - 3) { last = now; render(now); }
+  };
+  if (still) addEventListener('resize', () => requestAnimationFrame(render));
+  return el => { mode = MODES[el.dataset.art] || MODES.tv; el.prepend(c);
+    if (still) requestAnimationFrame(render); else if (!running && gl) { running = true; requestAnimationFrame(frame); } };
+})();
+
+// ---------- backend remoto (Supabase) ----------
+const remote = {
+  async rpc(fn, args) {
+    const headers = { 'Content-Type': 'application/json', apikey: CONFIG.SUPABASE_KEY };
+    if (CONFIG.SUPABASE_KEY.startsWith('eyJ')) headers.Authorization = 'Bearer ' + CONFIG.SUPABASE_KEY;
+    const r = await fetch(CONFIG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers, body: JSON.stringify(args) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  },
+  subscribe() {}
+};
+
+// ---------- backend demo (mismo contrato, guardado en este navegador) ----------
+const local = (() => {
+  const KEY = 'list-demo-v3', subs = new Set(); let mem = null, bc = null;
+  const ping = () => subs.forEach(f => f());
+  try { bc = new BroadcastChannel('list-demo'); bc.onmessage = ping; } catch {}
+  addEventListener('storage', e => { if (e.key === KEY) ping(); });
+  const seed = () => ({ seq: 3, rounds: [], votes: {}, pins: { demo: '1234' },
+    reqs: [[3, 12], [9, 7], [15, 4]].map(([i, n], k) => ({ id: k + 1, venue_id: 'demo', song: { ...DEMO_SONGS[i] }, by: 'seed', votes: Object.fromEntries(Array.from({ length: n }, (_, j) => ['seed' + k + '-' + j, 1])), status: 'queued', at: Date.now() + k })),
+    venues: { demo: { id: 'demo', name: 'Bar Demo', songs: DEMO_SONGS.map(s => ({ ...s })), played: [],
+      now_playing: { a: 'Fleetwood Mac', t: 'Dreams' }, settings: { cands: 4, secs: 60, auto: true, wait: 0, mode: 'pedidos', block: [],
+        ads: [{ t: '2x1 en mojitos', s: 'Hasta las 22:00 en la barra' }, { t: 'Jueves de karaoke', s: 'Reserva tu mesa con tu garzón' }], brand: [{ t: 'Gin Bocanada', s: 'Pídelo con tónica en la barra' }] } } } });
+  const load = () => { try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch {} return mem || (mem = seed()); };
+  const save = db => { mem = db; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} try { bc && bc.postMessage(1); } catch {} ping(); };
+  const live = (db, id) => db.rounds.filter(r => r.venue_id === id && (r.status === 'open' || r.status === 'closed')).pop();
+  const counts = (db, r) => { const c = r.candidates.map(() => 0); for (const ch of Object.values(db.votes[r.id] || {})) c[ch]++; return c; };
+  const close = (db, r) => {
+    if (r.status !== 'open') return;
+    const c = counts(db, r), max = Math.max(...c), top = c.map((v, i) => v === max ? i : -1).filter(i => i >= 0);
+    r.winner = top[Math.floor(Math.random() * top.length)]; r.status = 'closed'; r.ends_at = Math.min(r.ends_at, Date.now());
+  };
+  const open = (db, id) => {
+    const v = db.venues[id], n = clamp(+v.settings.cands || 4, 2, 8), secs = clamp(+v.settings.secs || 150, 20, 900);
+    const np = v.now_playing ? songKey(v.now_playing) : null;
+    let pool = v.songs.filter(s => !v.played.includes(songKey(s)) && songKey(s) !== np);
+    if (pool.length < n) { v.played = []; pool = v.songs.filter(s => songKey(s) !== np); }
+    if (pool.length < 2) return { error: 'LISTA_CORTA' };
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    db.rounds.forEach(r => { if (r.venue_id === id && (r.status === 'open' || r.status === 'closed')) r.status = 'cancelled'; });
+    v.next_at = null;
+    db.rounds.push({ id: ++db.seq, venue_id: id, candidates: pool.slice(0, n), status: 'open', ends_at: Date.now() + secs * 1000, winner: null });
+    const keep = db.rounds.slice(-60); const ids = new Set(keep.map(r => String(r.id)));
+    for (const k of Object.keys(db.votes)) if (!ids.has(k)) delete db.votes[k];
+    db.rounds = keep;
+    return { ok: true };
+  };
+  const queued = (db, id) => (db.reqs || (db.reqs = [])).filter(r => r.venue_id === id && r.status === 'queued');
+  const nv = r => Object.keys(r.votes).length;
+  const sortQ = a => a.sort((x, y) => nv(y) - nv(x) || x.at - y.at);
+  const recent = (db, id) => (db.reqs || []).filter(r => r.venue_id === id && r.status === 'played').slice(-15).map(r => songKey(r.song));
+  const blocked = (v, s) => (v.settings.block || []).some(b => b && (s.a + ' ' + s.t).toLowerCase().includes(b));
+  const playReq = (db, v, r) => { r.status = 'played'; r.played_at = Date.now(); r.tally = nv(r); v.now_playing = { t: r.song.t, a: r.song.a }; db.reqs = db.reqs.filter(x => x.status === 'queued').concat(db.reqs.filter(x => x.status === 'played').slice(-60)); };
+  const auth = (db, id, pin) => !db.venues[id] ? 'LOCAL_NO_EXISTE' : db.pins[id] !== pin ? 'PIN_INCORRECTO' : null;
+  const admin = fn => args => { const db = load(); const e = auth(db, args.p_id, args.p_pin); if (e) return { error: e }; const out = fn(db, db.venues[args.p_id], args) || { ok: true }; save(db); return out; };
+  const fns = {
+    get_state({ p_id, p_device }) {
+      const db = load(), v = db.venues[p_id]; if (!v) return { error: 'LOCAL_NO_EXISTE' };
+      if (v.next_at && v.next_at <= Date.now()) { v.next_at = null; open(db, p_id); save(db); }
+      const r = live(db, p_id);
+      if (r && r.status === 'open' && r.ends_at <= Date.now()) { close(db, r); save(db); }
+      let round = null;
+      if (r) { const c = counts(db, r); round = { id: r.id, status: r.status, candidates: r.candidates, ends_at: new Date(r.ends_at).toISOString(), winner: r.winner, counts: c, total: c.reduce((a, b) => a + b, 0) }; }
+      const mine = queued(db, p_id).filter(x => x.by === p_device).length;
+      const queue = sortQ(queued(db, p_id)).slice(0, 40).map(x => ({ id: x.id, song: x.song, votes: nv(x), voted: !!(p_device && x.votes[p_device]), mine: x.by === p_device }));
+      return { now: new Date().toISOString(), venue: { id: v.id, name: v.name, now_playing: v.now_playing, settings: v.settings }, next_at: v.next_at ? new Date(v.next_at).toISOString() : null, round, queue, mine };
+    },
+    cast_vote({ p_round, p_device, p_choice }) {
+      const db = load(), r = db.rounds.find(x => x.id === p_round);
+      if (!r || r.status !== 'open' || r.ends_at <= Date.now()) return { error: 'RONDA_CERRADA' };
+      if (!(p_choice >= 0 && p_choice < r.candidates.length)) return { error: 'OPCION' };
+      const vs = db.votes[r.id] || (db.votes[r.id] = {});
+      if (vs[p_device] == null) { vs[p_device] = p_choice; save(db); }
+      return { ok: true, choice: vs[p_device] };
+    },
+    search_songs({ p_id, p_q }) {
+      const db = load(), v = db.venues[p_id]; if (!v) return { error: 'LOCAL_NO_EXISTE' };
+      const term = String(p_q || '').toLowerCase().trim(); if (term.length < 2) return { ok: true, items: [] };
+      const seen = new Set(), inQ = new Set(queued(db, p_id).map(r => songKey(r.song))), rec = recent(db, p_id), np = v.now_playing ? songKey(v.now_playing) : '';
+      const items = [...v.songs, ...DEMO_CATALOG].filter(s => { const k = songKey(s); if (seen.has(k)) return false; seen.add(k); return (s.a + ' ' + s.t).toLowerCase().includes(term); }).slice(0, 10)
+        .map(s => { const k = songKey(s); return { t: s.t, a: s.a, state: blocked(v, s) ? 'bloq' : inQ.has(k) ? 'cola' : (k === np || rec.includes(k)) ? 'sono' : 'ok' }; });
+      return { ok: true, items };
+    },
+    request_song({ p_id, p_device, p_song }) {
+      const db = load(), v = db.venues[p_id]; if (!v) return { error: 'LOCAL_NO_EXISTE' };
+      if (!p_song || !p_song.t) return { error: 'OPCION' };
+      const song = { t: String(p_song.t).slice(0, 120), a: String(p_song.a || '').slice(0, 120) }, k = songKey(song);
+      if (blocked(v, song)) return { error: 'BLOQUEADA' };
+      if ((v.now_playing && songKey(v.now_playing) === k) || recent(db, p_id).includes(k)) return { error: 'YA_SONO' };
+      const ex = queued(db, p_id).find(r => songKey(r.song) === k);
+      if (ex) { ex.votes[p_device] = 1; save(db); return { ok: true, dup: true }; }
+      if (queued(db, p_id).filter(r => r.by === p_device).length >= 3) return { error: 'LIMITE' };
+      db.reqs.push({ id: ++db.seq, venue_id: p_id, song, by: p_device, votes: { [p_device]: 1 }, status: 'queued', at: Date.now() });
+      save(db); return { ok: true };
+    },
+    vote_request({ p_req, p_device }) {
+      const db = load(), r = (db.reqs || []).find(x => x.id === p_req && x.status === 'queued'); if (!r) return { error: 'OPCION' };
+      if (r.votes[p_device]) delete r.votes[p_device]; else r.votes[p_device] = 1;
+      save(db); return { ok: true, voted: !!r.votes[p_device] };
+    },
+    admin_next: admin((db, v) => {
+      const top = sortQ(queued(db, v.id))[0];
+      if (top) { playReq(db, v, top); return { ok: true, song: top.song }; }
+      const np = v.now_playing ? songKey(v.now_playing) : '', pool = v.songs.filter(s => songKey(s) !== np && !blocked(v, s));
+      if (pool.length) { const s = pool[Math.floor(Math.random() * pool.length)]; v.now_playing = { t: s.t, a: s.a }; }
+      return { ok: true, base: true };
+    }),
+    admin_req_play: admin((db, v, a) => { const r = queued(db, v.id).find(x => x.id === a.p_req); if (!r) return { error: 'OPCION' }; playReq(db, v, r); }),
+    admin_req_remove: admin((db, v, a) => { const r = queued(db, v.id).find(x => x.id === a.p_req); if (r) r.status = 'removed'; }),
+    ad_seen({ p_id, p_k }) { const db = load(), v = db.venues[p_id]; if (!v) return { error: 'LOCAL_NO_EXISTE' }; const st = v.adstats || (v.adstats = {}); st[p_k] = (st[p_k] || 0) + 1; mem = db; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} return { ok: true }; },
+    tv_new() { const db = load(), abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 6; i++) c += abc[Math.floor(Math.random() * abc.length)];
+      (db.tv || (db.tv = {}))[c] = null; save(db); return { ok: true, code: c }; },
+    tv_poll({ p_code }) { const db = load(), c = String(p_code || '').toUpperCase(); return db.tv && c in db.tv ? { ok: true, venue: db.tv[c] } : { error: 'CODIGO' }; },
+    admin_tv_link: admin((db, v, a) => { const c = String(a.p_code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!db.tv || !(c in db.tv) || db.tv[c]) return { error: 'CODIGO' }; db.tv[c] = v.id; }),
+    admin_get: admin((db, v) => ({ ok: true, name: v.name, songs: v.songs, played: v.played.length, settings: v.settings, ad_stats: v.adstats || {} })),
+    admin_save: admin((db, v, a) => {
+      if (!Array.isArray(a.p_songs) || a.p_songs.length > 3000) return { error: 'LISTA_INVALIDA' };
+      v.name = (a.p_name || '').trim().slice(0, 60) || v.name; v.songs = a.p_songs;
+      const ps = a.p_settings;
+      v.settings = { cands: clamp(+ps.cands || 4, 2, 8), secs: clamp(+ps.secs || 150, 20, 900), auto: ps.auto !== false, wait: clamp(+ps.wait || 0, 0, 900), mode: ps.mode === 'rondas' ? 'rondas' : 'pedidos',
+        block: (Array.isArray(ps.block) ? ps.block : []).map(b => String(b).toLowerCase().trim()).filter(Boolean).slice(0, 200),
+        ads: (Array.isArray(ps.ads) ? ps.ads : []).filter(x => x && x.t).map(x => ({ t: String(x.t).slice(0, 60), s: String(x.s || '').slice(0, 90) })).slice(0, 8),
+        brand: (Array.isArray(ps.brand) ? ps.brand : []).filter(x => x && x.t).map(x => ({ t: String(x.t).slice(0, 60), s: String(x.s || '').slice(0, 90) })).slice(0, 8) };
+    }),
+    admin_open: admin((db, v) => open(db, v.id)),
+    admin_close: admin((db, v) => { const r = live(db, v.id); if (r) close(db, r); }),
+    admin_cancel: admin((db, v) => { db.rounds.forEach(r => { if (r.venue_id === v.id && (r.status === 'open' || r.status === 'closed')) r.status = 'cancelled'; }); v.next_at = null; }),
+    admin_play: admin((db, v) => {
+      const r = live(db, v.id); if (!r || r.status !== 'closed') return { error: 'SIN_GANADORA' };
+      const song = r.candidates[r.winner], c = counts(db, r); r.status = 'played'; v.now_playing = song;
+      r.played_at = Date.now(); r.tally = { votes: c[r.winner], total: c.reduce((a, b) => a + b, 0) };
+      if (!v.played.includes(songKey(song))) v.played.push(songKey(song));
+      if (v.settings.auto === false) return { ok: true };
+      if (v.settings.wait > 0) { v.next_at = Date.now() + v.settings.wait * 1000; return { ok: true }; }
+      return open(db, v.id);
+    }),
+    admin_now_playing: admin((db, v, a) => { v.now_playing = a.p_song && a.p_song.t ? { t: a.p_song.t, a: a.p_song.a || '' } : null; }),
+    admin_reset_played: admin((db, v) => { v.played = []; }),
+    admin_history: admin((db, v) => {
+      const items = db.rounds.filter(r => r.venue_id === v.id && r.status === 'played').reverse()
+        .map(r => ({ at: new Date(r.played_at || Date.now()).toISOString(), song: r.candidates[r.winner], votes: (r.tally || {}).votes || 0, total: (r.tally || {}).total || 0 }));
+      for (const r of (db.reqs || []).filter(r => r.venue_id === v.id && r.status === 'played')) items.push({ at: new Date(r.played_at).toISOString(), song: r.song, votes: r.tally || 0, total: r.tally || 0, req: true });
+      items.sort((x, y) => Date.parse(y.at) - Date.parse(x.at));
+      return { ok: true, items, rounds_24h: items.length, votes_24h: items.reduce((a, b) => a + b.total, 0) };
+    })
+  };
+  return {
+    fns,
+    async rpc(fn, args) { await new Promise(r => setTimeout(r, 60)); return JSON.parse(JSON.stringify(fns[fn](args))); },
+    subscribe(f) { subs.add(f); return () => subs.delete(f); }
+  };
+})();
+
+const api = DEMO ? local : remote;
+// Función de servidor: guarda el permiso de Spotify del local, busca canciones y maneja su cola.
+const srv = async body => { const headers = { 'Content-Type': 'application/json', apikey: CONFIG.SUPABASE_KEY }; if (CONFIG.SUPABASE_KEY.startsWith('eyJ')) headers.Authorization = 'Bearer ' + CONFIG.SUPABASE_KEY;
+  const r = await fetch(CONFIG.SUPABASE_URL.replace(/\/$/, '') + '/functions/v1/jukebox', { method: 'POST', headers, body: JSON.stringify(body) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+const safe = async p => { try { return await p; } catch { return { error: 'RED' }; } };
+
+// ---------- simulador del local (solo demo) ----------
+let simTimer = null, simNext = 0;
+function setSim(on) {
+  clearInterval(simTimer); simTimer = null; store.set('list-sim', on ? '1' : '0');
+  if (!on || !DEMO) return;
+  let closedAt = 0;
+  simTimer = setInterval(() => {
+    const st = local.fns.get_state({ p_id: 'demo' }), r = st.round;
+    if (st.venue.settings.mode !== 'rondas') {
+      const rnd = () => 'sim-' + Math.random().toString(36).slice(2, 10), x = Math.random();
+      if (!simNext) simNext = Date.now() + 24000;
+      if (Date.now() > simNext) { simNext = Date.now() + 24000; local.fns.admin_next({ p_id: 'demo', p_pin: '1234' }); }
+      else if (x < .12 && st.queue.length < 8) { const all = DEMO_SONGS.concat(DEMO_CATALOG); local.fns.request_song({ p_id: 'demo', p_device: rnd(), p_song: all[Math.floor(Math.random() * all.length)] }); }
+      else if (x < .5 && st.queue.length) { const it = st.queue[Math.floor(Math.random() * Math.random() * st.queue.length)]; if (it.votes < 40) local.fns.vote_request({ p_req: it.id, p_device: rnd() }); }
+      return;
+    }
+    if (!r) { if (!st.next_at) local.fns.admin_open({ p_id: 'demo', p_pin: '1234' }); return; }
+    if (r.status === 'open') {
+      closedAt = 0;
+      if (r.total >= 58 || Math.random() < .25) return;
+      const w = r.candidates.map((_, i) => 1 + ((r.id * 7 + i * 5) % 4)), sum = w.reduce((a, b) => a + b, 0);
+      let x = Math.random() * sum, pick = 0; while (x > w[pick]) { x -= w[pick]; pick++; }
+      local.fns.cast_vote({ p_round: r.id, p_device: 'sim-' + Math.random().toString(36).slice(2, 10), p_choice: pick });
+    } else if (!closedAt) closedAt = Date.now();
+    else if (Date.now() - closedAt > 7000) { closedAt = 0; local.fns.admin_play({ p_id: 'demo', p_pin: '1234' }); }
+  }, 650);
+}
+const simOn = () => store.get('list-sim') !== '0';
+
+// ---------- estado compartido y sondeo ----------
+const q = new URLSearchParams(location.search);
+const venueId = (q.get('l') || (DEMO ? 'demo' : '')).toLowerCase().replace(/[^a-z0-9-]/g, '');
+const base = location.origin + location.pathname;
+const guestUrl = DEMO ? 'https://tu-dominio.cl/?l=demo' : base + '?l=' + venueId;
+const viewUrl = v => DEMO ? '#' + v : base + '?l=' + venueId + ({ pantalla: '&tv', panel: '&admin', qr: '&qr' }[v] || '');
+
+// ---------- Spotify: cuenta Premium del local. Los permisos quedan guardados solo en este navegador. ----------
+const SP = (() => {
+  const AUTH = 'https://accounts.spotify.com', API = 'https://api.spotify.com/v1';
+  const SCOPES = 'streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state playlist-read-private playlist-read-collaborative';
+  const k = v => 'jb-sp-' + v;
+  const load = v => { try { return JSON.parse(store.get(k(v)) || 'null'); } catch { return null; } };
+  const save = (v, t) => store.set(k(v), t ? JSON.stringify(t) : null);
+  const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  async function login(v, clientId, server) {
+    const ver = b64(crypto.getRandomValues(new Uint8Array(48)));
+    const ch = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver)));
+    store.set('jb-sp-pending', JSON.stringify({ v, clientId, ver, server: !!server, pin: server ? store.sget('list-pin-' + v) : null }));
+    location.assign(AUTH + '/authorize?' + new URLSearchParams({ client_id: clientId, response_type: 'code', redirect_uri: base, scope: SCOPES, code_challenge_method: 'S256', code_challenge: ch, state: v }));
+  }
+  async function grant(clientId, params) {
+    const r = await fetch(AUTH + '/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: clientId, ...params }) });
+    if (!r.ok) throw new Error('SP_AUTH'); return r.json();
+  }
+  const pack = (clientId, j, old) => ({ clientId, at: j.access_token, rt: j.refresh_token || (old && old.rt), exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000 });
+  async function finish(code) {
+    let p = null; try { p = JSON.parse(store.get('jb-sp-pending') || 'null'); } catch {}
+    if (!p) throw new Error('SP_AUTH');
+    if (p.server) { store.set('jb-sp-pending', null); const r = await srv({ action: 'connect', l: p.v, pin: p.pin, client_id: p.clientId, code, verifier: p.ver, redirect: base }); if (!r.ok) throw new Error('SP_AUTH'); return p.v; }
+    const j = await grant(p.clientId, { grant_type: 'authorization_code', code, redirect_uri: base, code_verifier: p.ver });
+    save(p.v, pack(p.clientId, j)); store.set('jb-sp-pending', null); return p.v;
+  }
+  let refreshing = null;
+  async function token(v) {
+    const t = load(v); if (!t) throw new Error('SP_NO');
+    if (Date.now() < t.exp) return t.at;
+    if (!refreshing) refreshing = grant(t.clientId, { grant_type: 'refresh_token', refresh_token: t.rt })
+      .then(j => { const n = pack(t.clientId, j, t); save(v, n); return n.at; })
+      .catch(e => { save(v, null); throw e; }).finally(() => { refreshing = null; });
+    return refreshing;
+  }
+  async function call(v, method, path, body) {
+    const r = await fetch(API + path, { method, headers: { Authorization: 'Bearer ' + await token(v), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch {}
+    if (!r.ok) { const e = new Error((j && j.error && j.error.message) || 'Spotify respondió ' + r.status); e.status = r.status; throw e; }
+    return j;
+  }
+  async function importPlaylist(v, link) {
+    const m = String(link).match(/playlist[/:]([A-Za-z0-9]{10,40})/); if (!m) throw new Error('Ese enlace no es de una playlist de Spotify.');
+    const id = m[1], meta = await call(v, 'GET', '/playlists/' + id + '?fields=name,uri');
+    const songs = [], seen = new Set();
+    for (let off = 0; off < 3000; off += 50) {
+      const page = await call(v, 'GET', '/playlists/' + id + '/items?limit=50&offset=' + off + '&additional_types=track');
+      for (const x of (page.items || [])) {
+        const it = x.item || x.track; if (!it || it.type !== 'track' || x.is_local || it.is_local || !it.uri) continue;
+        const song = { t: String(it.name || '').slice(0, 120), a: (it.artists || []).map(a => a.name).join(', ').slice(0, 120), u: it.uri };
+        if (song.t && !seen.has(songKey(song))) { seen.add(songKey(song)); songs.push(song); }
+      }
+      if (!page.next) break;
+    }
+    return { name: meta.name || 'Playlist', uri: meta.uri || 'spotify:playlist:' + id, songs };
+  }
+  let sdkP = null;
+  const sdk = () => window.Spotify ? Promise.resolve(window.Spotify) : (sdkP || (sdkP = new Promise((res, rej) => {
+    const el = document.createElement('script'); el.src = 'https://sdk.scdn.co/spotify-player.js';
+    el.onerror = () => { sdkP = null; rej(new Error('No se pudo cargar el reproductor de Spotify.')); };
+    window.onSpotifyWebPlaybackSDKReady = () => res(window.Spotify); document.head.append(el);
+  })));
+  return { login, finish, token, call, importPlaylist, sdk, connected: v => !!load(v), logout: v => save(v, null) };
+})();
+
+let state = null, offset = 0, netErr = false, onState = null, poll = null, unsub = null, zeroFor = null;
+async function refresh() {
+  if (!venueId) return;
+  const st = await safe(api.rpc('get_state', { p_id: venueId, p_device: devId }));
+  if (st.error === 'RED') netErr = true;
+  else { netErr = false; state = st; if (st.now) offset = Date.parse(st.now) - Date.now(); }
+  onState && onState(state);
+}
+function startPolling(ms) {
+  clearInterval(poll); poll = setInterval(refresh, ms);
+  if (unsub) unsub(); unsub = api.subscribe(() => refresh());
+  refresh();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+setInterval(() => {
+  const now = Date.now() + offset;
+  document.querySelectorAll('[data-ends]').forEach(el => {
+    const end = +el.dataset.ends, left = Math.max(0, Math.ceil((end - now) / 1000));
+    if (el.dataset.total) el.style.transform = 'scaleX(' + clamp((end - now) / (el.dataset.total * 1000), 0, 1) + ')';
+    else el.textContent = fmtTime(left);
+    if (left === 0 && zeroFor !== end) { zeroFor = end; setTimeout(refresh, 400); }
+  });
+}, 250);
+
+const pct = (c, t) => t ? Math.round(c / t * 100) : 0;
+const ofVotes = (c, t) => t ? c + ' de ' + t + (t === 1 ? ' voto' : ' votos') : 'Nadie votó: salió al azar';
+const isQ = st => !!st && !st.error && st.venue.settings.mode === 'pedidos' && Array.isArray(st.queue);
+const votesTxt = n => n === 1 ? '1 voto' : n + ' votos';
+const npText = st => st && st.venue.now_playing ? st.venue.now_playing : null;
+
+// =====================================================================
+// INVITADO
+// =====================================================================
+function viewGuest(root) {
+  const venue = h('span', { class: 'g-venue' }), np = h('div', { class: 'np' }), main = h('main', { class: 'stack', style: 'gap:18px;margin:0' });
+  root.replaceChildren(h('div', { class: 'g grain', 'data-art': 'guest' }, h('div', { class: 'col' },
+    h('header', { class: 'g-head' }, wordmark('sm'), venue), np, main,
+    h('footer', { class: 'g-foot', text: 'Un voto por ronda. Sin app ni registro.' }))));
+  ART(root.firstChild);
+  let key = null;
+  async function vote(rid, i) {
+    if (getVote(rid) != null) return;
+    setVote(rid, i); onState(state);
+    const r = await safe(api.rpc('cast_vote', { p_round: rid, p_device: devId, p_choice: i }));
+    if (r.error) { setVote(rid, null); toast(errText(r)); } else if (r.choice !== i) setVote(rid, r.choice);
+    refresh();
+  }
+  // --- modo pedidos: buscar, pedir y votar la cola ---
+  let qBuilt = false, qSig = '', qList, qCount, resList, findIn, findT = 0;
+  const foot = () => root.querySelector('.g-foot');
+  async function doSearch() {
+    const term = findIn.value.trim(); if (term.length < 2) { resList.replaceChildren(); return; }
+    const r = await safe(DEMO ? api.rpc('search_songs', { p_id: venueId, p_q: term }) : srv({ action: 'search', l: venueId, q: term })); if (findIn.value.trim() !== term) return;
+    if (r.error) { resList.replaceChildren(h('li', null, h('p', { class: 'hint', text: errText(r) }))); return; }
+    if (!r.items.length) { resList.replaceChildren(h('li', null, h('p', { class: 'hint', text: 'Sin resultados.' }))); return; }
+    resList.replaceChildren(...r.items.map(s => h('li', null, h('button', { type: 'button', disabled: s.state === 'sono' || s.state === 'bloq', onclick: () => ask(s) },
+      h('b', { text: s.t }), h('small', { text: s.a || ' ' }), h('em', { text: { ok: 'Pedir', cola: 'Votar', sono: 'Sonó', bloq: 'No' }[s.state] })))));
+  }
+  async function ask(s) {
+    const r = await safe(api.rpc('request_song', { p_id: venueId, p_device: devId, p_song: { t: s.t, a: s.a, u: s.u, d: s.d } }));
+    if (r.error) { toast(errText(r)); return; }
+    toast(r.dup ? 'Votada' : 'Pedida'); findIn.value = ''; resList.replaceChildren(); refresh();
+  }
+  async function voteReq(id) { const r = await safe(api.rpc('vote_request', { p_req: id, p_device: devId })); if (r.error) toast(errText(r)); refresh(); }
+  function renderQueue(st) {
+    if (!qBuilt) {
+      qBuilt = true; key = 'q';
+      findIn = h('input', { type: 'search', id: 'find', placeholder: 'Busca una canción', autocomplete: 'off', enterkeyhint: 'search', oninput: () => { clearTimeout(findT); findT = setTimeout(doSearch, 280); } });
+      resList = h('ul', { class: 'res', 'aria-live': 'polite' }); qList = h('ol', { class: 'q' }); qCount = h('span');
+      main.replaceChildren(h('form', { class: 'find', role: 'search', onsubmit: e => { e.preventDefault(); doSearch(); } }, h('label', { for: 'find', class: 'sr', text: 'Busca una canción' }), findIn, resList),
+        h('div', { class: 'q-h' }, h('h2', { class: 'a', text: 'Sigue' })), qList);
+      const f = foot(); if (f) f.hidden = true;
+    }
+    const sig = st.queue.map(x => x.id + ':' + x.votes + ':' + (x.voted ? 1 : 0)).join(',');
+    if (sig === qSig) return; qSig = sig;
+    if (!st.queue.length) { qList.replaceChildren(h('li', { style: 'display:block' }, h('span', { class: 'q-t', style: 'white-space:normal', text: 'Pide la primera.' }))); return; }
+    qList.replaceChildren(...st.queue.map((x, i) => h('li', { class: i === 0 ? 'next' : null },
+      h('span', null, h('span', { class: 'q-t', text: x.song.t }), h('span', { class: 'q-a', text: x.song.a || ' ' })),
+      h('button', { class: 'q-v', type: 'button', 'aria-pressed': String(x.voted), 'aria-label': (x.voted ? 'Quitar tu voto a ' : 'Votar por ') + x.song.t + ', ' + votesTxt(x.votes), text: String(x.votes), onclick: () => voteReq(x.id) }))));
+  }
+  onState = st => {
+    if (!st) { if (netErr) main.replaceChildren(h('p', { class: 'hint', text: ERR.RED })); return; }
+    if (st.error) { key = 'err'; np.hidden = true; main.replaceChildren(h('div', { class: 'msg' }, h('h1', { class: 'a', text: 'Local no encontrado' }), h('p', { text: 'Este QR no corresponde a un local activo.' }))); return; }
+    venue.textContent = st.venue.name; document.title = st.venue.name + ' | Vota la que sigue';
+    const now = npText(st); np.hidden = !now;
+    if (now && isQ(st)) np.replaceChildren(h('div', { class: 'now' }, h('i', { class: 'glass', 'aria-hidden': 'true' }), h('div', null, h('p', { class: 'now-l', text: 'Sonando' }), h('p', { class: 'now-t', text: now.t }), h('p', { class: 'now-a', text: now.a || ' ' }))));
+    else if (now) np.replaceChildren(h('div', null, 'Sonando ', h('b', { text: now.t }), now.a ? h('span', { text: ' de ' + now.a }) : null));
+    if (isQ(st)) { renderQueue(st); return; }
+    if (qBuilt) { qBuilt = false; qSig = ''; key = null; const f = foot(); if (f) f.hidden = false; }
+    const r = st.round, mine = r ? getVote(r.id) : null;
+    const k = r ? r.id + ':' + r.status + ':' + mine : 'none:' + (st.next_at || '');
+    if (k !== key) {
+      key = k;
+      if (!r && st.next_at) main.replaceChildren(h('section', { class: 'idle' }, h('p', { text: 'La próxima ronda parte en' }), h('p', { class: 'clock-n a', style: 'color:var(--sun);margin:8px 0 12px', 'data-ends': Date.parse(st.next_at) }), h('p', { text: 'Deja esta página abierta: se actualiza sola.' })));
+      else if (!r) main.replaceChildren(h('section', { class: 'idle' }, h('h2', { class: 'a', text: 'La próxima ronda parte en un momento.' }), h('p', { text: 'Deja esta página abierta: se actualiza sola.' })));
+      else if (r.status === 'closed') {
+        const s = r.candidates[r.winner];
+        main.replaceChildren(h('section', { class: 'win' }, h('p', { class: 'win-l', text: mine === r.winner ? 'Ganó tu canción. Suena a continuación' : 'Ganó y suena a continuación' }),
+          h('p', { class: 'win-t a grad', text: s.t }), h('p', { class: 'win-a', text: s.a }),
+          h('p', { class: 'win-n', text: ofVotes(r.counts[r.winner], r.total) })));
+      } else {
+        const ends = Date.parse(r.ends_at), voted = mine != null;
+        main.replaceChildren(h('section', { class: 'stack', style: 'gap:16px;margin:0' },
+          h('div', { class: 'clock' }, h('span', { class: 'clock-n a', 'data-ends': ends }), h('p', { class: 'clock-l', text: voted ? 'Listo. Así va la votación.' : 'Vota la canción que sigue' })),
+          h('div', { class: 'track' }, h('i', { 'data-ends': ends, 'data-total': st.venue.settings.secs || 150 })),
+          h('ol', { class: 'opts', 'aria-label': 'Canciones candidatas' }, r.candidates.map((s, i) => h('li', null,
+            h('button', { class: 'opt' + (mine === i ? ' mine' : ''), disabled: voted, 'aria-pressed': mine === i ? 'true' : null, onclick: () => vote(r.id, i) },
+              h('span', { class: 'opt-fill' }), h('span', { class: 'opt-t a', text: s.t }), h('span', { class: 'opt-a', text: s.a || ' ' }),
+              mine === i ? h('span', { class: 'opt-m', text: 'Tu voto' }) : null, h('span', { class: 'opt-p a' })))))));
+      }
+    }
+    if (r && r.status === 'open' && mine != null) main.querySelectorAll('.opt').forEach((b, i) => {
+      const p = pct(r.counts[i], r.total); b.querySelector('.opt-fill').style.width = p + '%'; b.querySelector('.opt-p').textContent = p + '%';
+    });
+  };
+  startPolling(3000);
+}
+
+// =====================================================================
+// PANTALLA (TV)
+// =====================================================================
+function viewTV(root) {
+  const qrCard = h('aside', { class: 'tv-qr' }, qrSvg(guestUrl), h('p', { class: 'tv-qr-t a', text: 'Pide y vota' }));
+  const np = h('p', { class: 'tv-np' }), main = h('div', { class: 'stack', style: 'gap:2.2vh;margin:0' }), layer = h('div');
+  const wrap = h('div', { class: 'tv grain', 'data-art': 'tv' }, qrCard, h('section', { class: 'tv-main' }, h('div', { class: 'tv-head' }, wordmark('lg'), np), main), layer);
+  
+  const tools = h('div', { class: 'tv-tools noprint' },
+    DEMO ? h('label', { class: 'check', style: 'margin:0;font-size:13px' }, (() => { const c = h('input', { type: 'checkbox' }); c.checked = simOn(); c.onchange = () => setSim(c.checked); return c; })(), 'Simular público') : null,
+    h('button', { type: 'button', text: 'Pantalla completa', onclick: () => { try { document.documentElement.requestFullscreen().catch(() => {}); } catch {} } }));
+  wrap.append(tools);
+  root.replaceChildren(wrap); ART(wrap);
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch {}
+  let key = null, adI = 0, ads = [], adSig = '';
+  const adBox = h('aside', { class: 'tv-ad', hidden: true, 'aria-label': 'Anuncio' }); wrap.querySelector('.tv-main').append(adBox);
+  const showAd = () => { if (!ads.length) { adBox.hidden = true; return; } const a = ads[adI % ads.length]; adBox.hidden = false; adBox.replaceChildren(h('b', { text: a.t }), a.s ? h('span', { text: a.s }) : '');
+    if (!document.hidden) safe(api.rpc('ad_seen', { p_id: venueId, p_k: a.t })); };
+  const adTimer = setInterval(() => { if (!wrap.isConnected) { clearInterval(adTimer); return; } adI++; showAd(); }, 9000);
+  onState = st => {
+    if (!st || st.error) { if (st && st.error) main.replaceChildren(h('div', { class: 'tv-idle' }, h('h1', { class: 'a', text: 'Local no encontrado' }))); return; }
+    const now = npText(st);
+    const loc = isQ(st) ? (st.venue.settings.ads || []) : [], br = isQ(st) ? (st.venue.settings.brand || []) : [], sig = JSON.stringify([loc, br]);
+    if (sig !== adSig) { adSig = sig; ads = []; // como máximo 1 de cada 3 anuncios es de marca
+      if (!loc.length) ads = br.slice(); else if (!br.length) ads = loc.slice(); else { const n = Math.max(loc.length, br.length * 2); let li = 0, bi = 0; for (let i = 0; i < n + Math.ceil(n / 2); i++) ads.push(i % 3 === 2 ? br[bi++ % br.length] : loc[li++ % loc.length]); }
+      showAd(); }
+    if (isQ(st)) {
+      np.replaceChildren(); layer.replaceChildren(); wrap.classList.remove('revealing');
+      const top = st.queue.slice(0, 3), k = 'q:' + (now ? songKey(now) : '') + ':' + top.map(x => x.id + ':' + x.votes).join(',');
+      if (k !== key) {
+        key = k;
+        main.replaceChildren(h('h1', { class: 'tv-now-t a', text: now ? now.t : 'Tú eliges la música' }), h('p', { class: 'tv-now-a', text: now ? now.a : '' }),
+          h('p', { class: 'tv-next', text: top.length ? 'Sigue' : '' }),
+          h('ol', { class: 'bars' }, top.map(x => h('li', { class: 'bar' }, h('div', { class: 'bar-x' }, h('span', { class: 'bar-t a', text: x.song.t }), h('span', { class: 'bar-a', text: x.song.a || ' ' })), h('span', { class: 'bar-n a', text: String(x.votes) })))));
+      }
+      return;
+    }
+    np.replaceChildren(...(now ? ['Sonando ', h('b', { text: now.t }), now.a ? ' de ' + now.a : ''] : [st.venue.name]));
+    const r = st.round, k = r ? r.id + ':' + r.status : 'none:' + (st.next_at || '');
+    if (k !== key) {
+      key = k; layer.replaceChildren(); wrap.classList.toggle('revealing', !!r && r.status === 'closed');
+      if (!r && st.next_at) main.replaceChildren(h('div', { class: 'tv-idle' }, h('p', { text: 'La próxima ronda parte en' }), h('span', { class: 'tv-clock a', style: 'font-size:clamp(90px,14vw,280px)', 'data-ends': Date.parse(st.next_at) }), h('p', { text: 'Escanea el código y prepárate para votar.' })));
+      else if (!r) main.replaceChildren(h('div', { class: 'tv-idle' }, h('h1', { class: 'a', text: 'Tú eliges la próxima canción' }), h('p', { text: 'Escanea el código y vota. La más votada suena después.' })));
+      else {
+        const ends = Date.parse(r.ends_at);
+        main.replaceChildren(
+          h('div', { class: 'tv-title' }, h('h1', { class: 'tv-h a', text: r.status === 'open' ? '¿Cuál sigue?' : 'Votación cerrada' }), h('span', { class: 'tv-clock a', 'data-ends': r.status === 'open' ? ends : null, text: r.status === 'open' ? '' : '0:00' })),
+          h('ol', { class: 'bars' }, r.candidates.map(s => h('li', { class: 'bar' }, h('span', { class: 'bar-fill' }), h('div', { class: 'bar-x' }, h('span', { class: 'bar-t a', text: s.t }), h('span', { class: 'bar-a', text: s.a || ' ' })), h('span', { class: 'bar-n a' })))),
+          h('p', { class: 'tv-total' }));
+        if (r.status === 'closed') {
+          const s = r.candidates[r.winner];
+          layer.replaceChildren(h('div', { class: 'reveal', role: 'status' }, h('p', { class: 'reveal-l', text: 'Sigue' }), h('p', { class: 'reveal-t a grad', text: s.t }), h('p', { class: 'reveal-a', text: s.a }), h('p', { class: 'reveal-n', text: ofVotes(r.counts[r.winner], r.total) })));
+        }
+      }
+    }
+    if (r) {
+      main.querySelectorAll('.bar').forEach((b, i) => {
+        const p = pct(r.counts[i], r.total); b.querySelector('.bar-fill').style.width = p + '%';
+        b.querySelector('.bar-n').replaceChildren(p + '%', h('small', { text: r.counts[i] === 1 ? '1 voto' : r.counts[i] + ' votos' }));
+      });
+      const t = main.querySelector('.tv-total'); if (t) t.textContent = r.total ? r.total + (r.total === 1 ? ' persona ya votó' : ' personas ya votaron') : 'Sé el primero en votar';
+    }
+  };
+  startPolling(1500);
+}
+
+// =====================================================================
+// PANEL DEL LOCAL
+// =====================================================================
+function viewPanel(root) {
+  const pinKey = 'list-pin-' + venueId;
+  let pin = store.sget(pinKey), data = null, tab = 'live', busy = false;
+  const out = () => { pin = null; data = null; store.sset(pinKey, null); };
+
+  async function act(fn, extra) {
+    if (busy) return {}; busy = true; root.setAttribute('aria-busy', 'true');
+    const r = await safe(api.rpc(fn, { p_id: venueId, p_pin: pin, ...(extra || {}) }));
+    busy = false; root.removeAttribute('aria-busy');
+    if (r.error === 'PIN_INCORRECTO' || r.error === 'BLOQUEADO') { out(); gate(errText(r)); return r; }
+    if (r.error) toast(errText(r));
+    await refresh(); return r;
+  }
+  async function reload() { const r = await safe(api.rpc('admin_get', { p_id: venueId, p_pin: pin })); if (r.ok) data = r; return r; }
+
+  function gate(msg) {
+    onState = null;
+    const inp = h('input', { type: 'password', id: 'pin', autocomplete: 'current-password' }), err = h('p', { class: 'err', role: 'alert', text: msg || '' });
+    root.replaceChildren(h('div', { class: 'p' }, h('form', { class: 'gate', onsubmit: async e => {
+      e.preventDefault(); pin = inp.value; const r = await reload();
+      if (r.ok) { store.sset(pinKey, pin); app(); } else { pin = null; err.textContent = errText(r); }
+    } }, wordmark('md'), h('h1', { text: 'Panel del local' }), h('label', { for: 'pin', text: 'PIN' }), inp,
+      h('button', { class: 'btn primary big', type: 'submit', text: 'Entrar' }), err,
+      DEMO ? h('p', { class: 'hint', text: 'Demo: el PIN es 1234.' }) : null)));
+    inp.focus();
+  }
+
+  function app() {
+    const panes = { live: h('div'), music: h('div'), songs: h('div'), history: h('div'), settings: h('div'), share: h('div') };
+    const names = { live: 'En vivo', music: 'Música', songs: 'Lista', history: 'Historial', settings: 'Ajustes', share: 'Compartir' };
+    const keys = Object.keys(names);
+    const menuBtn = h('button', { class: 'menu-btn', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'jb-menu', 'aria-haspopup': 'true' });
+    const menuList = h('ul', { class: 'menu-list', id: 'jb-menu', hidden: true }, keys.map(k => h('li', null, h('button', { type: 'button', 'data-k': k, text: names[k], onclick: () => { tab = k; closeMenu(true); show(); if (k === 'history') loadHistory(); } }))));
+    const tabs = h('nav', { class: 'menu', 'aria-label': 'Secciones del panel' }, menuBtn, menuList);
+    const openMenu = () => { menuList.hidden = false; menuBtn.setAttribute('aria-expanded', 'true'); const cur = menuList.querySelector('[aria-current=true]'); (cur || menuList.querySelector('button')).focus(); };
+    const closeMenu = focusBtn => { if (menuList.hidden) return; menuList.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); if (focusBtn) menuBtn.focus(); };
+    menuBtn.onclick = () => menuList.hidden ? openMenu() : closeMenu();
+    tabs.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeMenu(true);
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !menuList.hidden) { e.preventDefault(); const bs = [...menuList.querySelectorAll('button')], i = bs.indexOf(document.activeElement); bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length].focus(); }
+    });
+    document.addEventListener('click', e => { if (!tabs.contains(e.target)) closeMenu(); });
+    const show = () => { menuBtn.textContent = names[tab]; menuList.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', String(b.dataset.k === tab))); for (const k in panes) panes[k].hidden = k !== tab; };
+    const title = h('h1', { text: data.name });
+    root.replaceChildren(h('div', { class: 'p' }, h('div', { class: 'p-wrap' },
+      h('div', { class: 'p-top' }, wordmark('sm'), title), tabs, ...Object.values(panes),
+      h('button', { class: 'btn ghost', type: 'button', text: 'Salir del panel', onclick: () => { out(); gate(); } }))));
+
+    // --- en vivo ---
+    const npT = h('div'), npIn = h('input', { type: 'text', id: 'np-in', placeholder: 'Artista - Canción', autocomplete: 'off' }), roundBox = h('section', { class: 'card' });
+    // --- Spotify: este equipo es el parlante ---
+    const spBox = h('section', { class: 'card' });
+    let spState = 'idle', spMsg = '', spPlayer = null, spDev = null, spLast = null, spPaused = false, spChain = Promise.resolve();
+    let spQueued = +(store.sget('jb-spq-' + venueId) || 0);
+    const spWanted = () => !DEMO && data.settings.source === 'spotify';
+    const adm = (fn, extra) => (spChain = spChain.then(() => safe(api.rpc(fn, { p_id: venueId, p_pin: pin, ...(extra || {}) }))));
+    function spRender() {
+      spBox.hidden = !spWanted(); if (spBox.hidden) return;
+      const kids = [h('h2', { text: 'Spotify' })];
+      if (!SP.connected(venueId)) kids.push(h('p', { text: 'Spotify no está conectado en este equipo.' }), h('button', { class: 'btn primary', type: 'button', text: 'Conectar en Música', onclick: () => { tab = 'music'; show(); } }));
+      else if (!data.settings.sp_playlist) kids.push(h('p', { text: 'Falta importar la playlist del local.' }), h('button', { class: 'btn primary', type: 'button', text: 'Importar en Música', onclick: () => { tab = 'music'; show(); } }));
+      else if (spState === 'idle') kids.push(h('p', { text: 'La música suena desde este equipo. Conéctalo al sonido y deja esta pestaña abierta.' }), h('button', { class: 'btn primary big', type: 'button', text: 'Iniciar música', onclick: spStart }));
+      else if (spState === 'starting') kids.push(h('p', { text: 'Conectando con Spotify…' }));
+      else if (spState === 'error') kids.push(h('p', { class: 'err', style: 'margin:0 0 12px', text: spMsg }), h('button', { class: 'btn primary', type: 'button', text: 'Reintentar', onclick: spStart }));
+      else kids.push(h('p', { text: spPaused ? 'En pausa.' : 'Sonando desde este equipo. La más votada entra sola cuando termina cada canción.' }),
+        h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', text: spPaused ? 'Reanudar' : 'Pausar', onclick: () => spPlayer && spPlayer.togglePlay() }),
+          h('button', { class: 'btn ghost', type: 'button', text: 'Saltar canción', onclick: () => SP.call(venueId, 'POST', '/me/player/next?device_id=' + spDev).catch(e => toast(e.message)) })));
+      spBox.replaceChildren(...kids);
+    }
+    const spFail = msg => { spState = 'error'; spMsg = msg; spRender(); };
+    async function spStart() {
+      spState = 'starting'; spRender();
+      try {
+        const Sp = await SP.sdk();
+        if (spPlayer) { try { spPlayer.disconnect(); } catch {} }
+        spPlayer = new Sp.Player({ name: 'Jukebox ' + data.name, volume: 1, getOAuthToken: cb => { SP.token(venueId).then(cb).catch(() => spFail('La conexión con Spotify venció. Conéctala de nuevo en Música.')); } });
+        spPlayer.addListener('ready', ({ device_id }) => { spDev = device_id; spBegin(); });
+        spPlayer.addListener('not_ready', () => spFail('Este equipo perdió la conexión con Spotify.'));
+        spPlayer.addListener('initialization_error', () => spFail('Este navegador no puede reproducir Spotify. Usa Chrome o Edge en un computador.'));
+        spPlayer.addListener('authentication_error', () => spFail('Spotify rechazó la sesión. Conéctala de nuevo en Música.'));
+        spPlayer.addListener('account_error', () => spFail('Esta cuenta de Spotify no es Premium.'));
+        spPlayer.addListener('playback_error', e => toast('Spotify: ' + ((e && e.message) || 'no pudo reproducir la canción')));
+        spPlayer.addListener('player_state_changed', spOnState);
+        if (spPlayer.activateElement) { try { await spPlayer.activateElement(); } catch {} }
+        if (!(await spPlayer.connect())) spFail('No se pudo conectar el reproductor de Spotify.');
+      } catch (e) { spFail(e.message || 'No se pudo iniciar Spotify.'); }
+    }
+    async function spBegin() {
+      try {
+        await SP.call(venueId, 'PUT', '/me/player', { device_ids: [spDev], play: false });
+        await SP.call(venueId, 'PUT', '/me/player/shuffle?state=true&device_id=' + spDev).catch(() => {});
+        const go = () => SP.call(venueId, 'PUT', '/me/player/play?device_id=' + spDev, { context_uri: data.settings.sp_playlist });
+        await go().catch(async () => { await new Promise(r => setTimeout(r, 1500)); return go(); });
+        spState = 'running'; spRender();
+      } catch (e) { spFail(e.status === 403 ? 'Spotify no permitió reproducir. Revisa que la cuenta sea Premium.' : (e.message || 'Spotify no respondió.')); }
+    }
+    function spOnState(s) {
+      if (!s) return;
+      const was = spPaused; spPaused = !!s.paused;
+      const cur = s.track_window && s.track_window.current_track;
+      if (cur && !s.loading && s.duration > 0 && cur.uri !== spLast) { spLast = cur.uri; spOnTrack(cur, s); }
+      if (was !== spPaused) spRender();
+    }
+    // Cada canción nueva: si es la ganadora se registra; si no, se anota como sonando. La ronda siguiente cierra 25 s antes del final.
+    async function spOnTrack(cur, s) {
+      const left = Math.floor((s.duration - s.position) / 1000) - 25, secs = left >= 30 ? Math.min(left, 900) : 0;
+      const song = { t: String(cur.name || '').slice(0, 120), a: (cur.artists || []).map(x => x.name).join(', ').slice(0, 120) };
+      const st = await (spChain = spChain.then(() => safe(api.rpc('get_state', { p_id: venueId, p_device: devId })))), r = st && st.round, w = r && r.status === 'closed' ? r.candidates[r.winner] : null;
+      const same = w && (w.u === cur.uri || (cur.linked_from && w.u === cur.linked_from.uri) || songKey(w) === songKey(song) || (w.t || '').toLowerCase() === song.t.toLowerCase());
+      if (same) await adm('admin_play', { p_secs: secs });
+      else { await adm('admin_now_playing', { p_song: song }); await adm(secs ? 'admin_open' : 'admin_cancel', secs ? { p_secs: secs } : null); }
+      refresh();
+    }
+    function spQueue(r) {
+      if (spState !== 'running' || !r || r.status !== 'closed' || spQueued === r.id) return;
+      spQueued = r.id; store.sset('jb-spq-' + venueId, String(r.id));
+      const w = r.candidates[r.winner];
+      if (!w || !w.u) { toast('La ganadora no viene de la playlist de Spotify. Ponla a mano.'); return; }
+      SP.call(venueId, 'POST', '/me/player/queue?uri=' + encodeURIComponent(w.u) + '&device_id=' + spDev).catch(e => toast('Spotify no aceptó la canción: ' + e.message));
+    }
+    if (spWanted() && SP.connected(venueId)) SP.sdk().catch(() => {});
+
+    panes.live.append(spBox,
+      h('section', { class: 'card' }, h('h2', { text: 'Sonando ahora' }), npT,
+        h('form', { class: 'row', onsubmit: async e => { e.preventDefault(); const s = parseLine(npIn.value); if (!s) { toast('Escribe artista y canción.'); return; } await act('admin_now_playing', { p_song: s }); npIn.value = ''; toast('Actualizado'); } },
+          h('label', { class: 'sr', for: 'np-in', text: 'Cambiar la canción que suena' }), npIn, h('button', { class: 'btn', type: 'submit', text: 'Cambiar' }))),
+      roundBox,
+      DEMO ? h('label', { class: 'check' }, (() => { const c = h('input', { type: 'checkbox' }); c.checked = simOn(); c.onchange = () => setSim(c.checked); return c; })(), 'Simular el local: pedidos, votos y avance automáticos') : '');
+    let key = null;
+    onState = st => {
+      if (!st || st.error) return;
+      const now = npText(st);
+      npT.replaceChildren(now ? h('p', { class: 'big-t a', text: now.t }) : h('p', { class: 'hint', style: 'margin:0 0 12px', text: 'Sin canción marcada.' }), now && now.a ? h('p', { class: 'big-a', text: now.a }) : null);
+      const nf = npT.parentElement && npT.parentElement.querySelector('form'); if (nf) nf.hidden = isQ(st);
+      if (isQ(st)) {
+        const k = 'q:' + st.queue.map(x => x.id + ':' + x.votes).join(',') + ':' + JSON.stringify(st.sp || '');
+        if (k !== key) {
+          key = k; if (panes.history && !panes.history.hidden) loadHistory();
+          roundBox.replaceChildren(h('h2', { text: 'Cola' }),
+            h('button', { class: 'btn primary big', type: 'button', style: 'margin-bottom:14px', text: 'Siguiente', onclick: async () => { if (!DEMO && st.sp && st.sp.connected) { const r = await safe(srv({ action: 'next', l: venueId, pin })); if (r.error) toast(errText(r)); refresh(); } else act('admin_next'); } }),
+            !DEMO && st.sp ? h('p', { class: 'hint', style: 'margin:0 0 14px', text: !st.sp.connected ? 'Sin Spotify: la barra pone cada canción. Conéctalo en Música.' : st.sp.status === 'SIN_PERMISO' ? 'Spotify retiró el permiso. Conéctalo de nuevo en Música.' : st.sp.live ? 'Spotify conectado.' : 'Abre Spotify en el equipo del local y pon play.' }) : '',
+            h('ol', { class: 'q' }, st.queue.map((x, i) => h('li', null,
+              h('span', null, h('span', { class: 'q-t', text: x.song.t }), h('span', { class: 'q-a' }, x.song.a ? x.song.a + '  ' : '', h('b', { style: 'color:var(--sun)', text: String(x.votes) }))),
+              h('span', { class: 'q-acts' }, h('button', { class: 'btn', type: 'button', text: 'Sonar', 'aria-label': 'Marcar como sonando: ' + x.song.t, onclick: () => act('admin_req_play', { p_req: x.id }) }),
+                h('button', { class: 'btn ghost', type: 'button', text: '✕', 'aria-label': 'Quitar de la cola: ' + x.song.t, onclick: () => act('admin_req_remove', { p_req: x.id }) }))))));
+        }
+        return;
+      }
+      const r = st.round, k = (r ? r.id + ':' + r.status : 'none:' + (st.next_at || '')) + ':' + spState;
+      spQueue(r);
+      if (k !== key) {
+        key = k; if (panes.history && !panes.history.hidden) loadHistory();
+        if (!r && st.next_at) roundBox.replaceChildren(h('h2', { text: 'Pausa entre rondas' }), h('div', { class: 'live' }, h('span', { class: 'a', 'data-ends': Date.parse(st.next_at) }), h('span', { class: 'hint', text: 'para la siguiente ronda' })),
+          h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'button', text: 'Abrir ronda ahora', onclick: () => act('admin_open') }), h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: () => act('admin_cancel') })));
+        else if (!r) roundBox.replaceChildren(h('h2', { text: 'Ronda' }), h('p', { text: 'No hay ronda abierta.' }), h('button', { class: 'btn primary big', type: 'button', text: 'Abrir ronda', onclick: () => act('admin_open') }));
+        else if (r.status === 'open') roundBox.replaceChildren(h('h2', { text: 'Ronda abierta' }),
+          h('div', { class: 'live' }, h('span', { class: 'a', 'data-ends': Date.parse(r.ends_at) }), h('span', { class: 'hint', 'data-total-votes': '' })),
+          h('ol', { class: 'pl' }, r.candidates.map(s => h('li', null, h('span', { class: 'pl-fill' }), h('span', { class: 'pl-t', text: s.t }), h('span', { class: 'pl-a', text: s.a || ' ' }), h('span', { class: 'pl-n a' })))),
+          h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', text: 'Cerrar ahora', onclick: () => act('admin_close') }), h('button', { class: 'btn ghost', type: 'button', text: 'Cancelar ronda', onclick: () => act('admin_cancel') })));
+        else if (spState === 'running') { const s = r.candidates[r.winner]; roundBox.replaceChildren(h('h2', { text: 'Ganó. Entra cuando termine esta canción' }),
+          h('p', { class: 'big-t a grad', text: s.t }), h('p', { class: 'big-a', text: (s.a ? s.a + '. ' : '') + ofVotes(r.counts[r.winner], r.total) }),
+          h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', text: 'Reproducir ahora', onclick: () => SP.call(venueId, 'POST', '/me/player/next?device_id=' + spDev).catch(e => toast(e.message)) }))); }
+        else { const s = r.candidates[r.winner]; roundBox.replaceChildren(h('h2', { text: 'Ganó. Ponla a continuación' }),
+          h('p', { class: 'big-t a grad', text: s.t }), h('p', { class: 'big-a', text: (s.a ? s.a + '. ' : '') + ofVotes(r.counts[r.winner], r.total) }),
+          h('button', { class: 'btn primary big', type: 'button', text: 'Confirmar: ya suena', onclick: () => act('admin_play') }),
+          h('p', { class: 'hint', text: st.venue.settings.auto === false ? 'Al confirmar, abre la siguiente ronda cuando quieras.' : st.venue.settings.wait > 0 ? 'Al confirmar, la siguiente ronda se abre después de ' + durLabel(st.venue.settings.wait) + '.' : 'Al confirmar, se abre la siguiente ronda.' }),
+          h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn ghost', type: 'button', text: 'Descartar y abrir otra ronda', onclick: () => act('admin_open') }))); }
+      }
+      if (r && r.status === 'open') {
+        roundBox.querySelectorAll('.pl li').forEach((li, i) => { const p = pct(r.counts[i], r.total); li.querySelector('.pl-fill').style.width = p + '%'; li.querySelector('.pl-n').textContent = r.counts[i]; });
+        const tv = roundBox.querySelector('[data-total-votes]'); if (tv) tv.textContent = r.total === 1 ? '1 voto' : r.total + ' votos';
+      }
+    };
+
+    // --- música ---
+    const saveSet = async (patch, songs) => { const r = await act('admin_save', { p_name: data.name, p_songs: songs || data.songs, p_settings: { ...data.settings, ...patch } }); if (r.ok) await reload(); return r; };
+    function musRender() {
+      if (DEMO) { panes.music.replaceChildren(h('section', { class: 'card' }, h('h2', { text: 'Música' }),
+        h('p', { text: 'En la versión instalada, el local conecta aquí su cuenta de Spotify Premium, importa su playlist y la canción más votada suena sola desde este equipo.' }),
+        h('p', { class: 'hint', text: 'Esta demo no puede abrir Spotify, así que la barra confirma cada canción a mano.' }))); return; }
+      if (data.settings.mode === 'pedidos') {
+        const sp = data.sp || {}, err = h('p', { class: 'hint', role: 'alert' });
+        if (sp.connected) { panes.music.replaceChildren(h('section', { class: 'card' }, h('h2', { text: 'Spotify' }),
+          h('p', { text: sp.status === 'SIN_PERMISO' ? 'Spotify retiró el permiso. Conecta de nuevo.' : sp.live ? 'Conectado y sonando.' : 'Conectado. Abre Spotify en el equipo del local y pon play.' }),
+          h('button', { class: 'btn', type: 'button', text: 'Desconectar', onclick: async () => { const r = await safe(srv({ action: 'disconnect', l: venueId, pin })); if (r.ok) { await reload(); musRender(); refresh(); } else toast(errText(r)); } }))); return; }
+        const cid = h('input', { type: 'text', id: 'sp-cid', autocomplete: 'off', spellcheck: 'false' }); cid.value = CONFIG.SPOTIFY_CLIENT_ID || data.settings.sp_client || '';
+        panes.music.replaceChildren(h('section', { class: 'card' }, h('h2', { text: 'Spotify' }),
+          h('p', { text: 'Conecta la cuenta Premium del local. Después pon play en Spotify como siempre: Jukebox agrega la más votada a la cola.' }),
+          CONFIG.SPOTIFY_CLIENT_ID ? '' : h('label', { for: 'sp-cid', text: 'Client ID de tu app de Spotify' }), CONFIG.SPOTIFY_CLIENT_ID ? '' : cid,
+          h('button', { class: 'btn primary', type: 'button', style: 'margin-top:14px', text: 'Conectar Spotify', onclick: async () => {
+            const id = cid.value.trim(); if (!/^[a-f0-9]{32}$/i.test(id)) { err.textContent = 'El Client ID tiene 32 letras y números. Cópialo de tu app en developer.spotify.com.'; return; }
+            if (id !== data.settings.sp_client) await saveSet({ sp_client: id });
+            SP.login(venueId, id, true).catch(() => { err.textContent = 'Este navegador no permite iniciar la conexión. Abre el panel con https.'; }); } }), err)); return; }
+      const isSp = data.settings.source === 'spotify', kids = [];
+      const radio = (val, label) => { const i = h('input', { type: 'radio', name: 'src', value: val }); i.checked = (isSp ? 'spotify' : 'manual') === val;
+        i.onchange = async () => { const r = await saveSet({ source: val }); if (r.ok) { musRender(); spRender(); key = null; refresh(); } }; return h('label', { class: 'check' }, i, label); };
+      kids.push(h('section', { class: 'card' }, h('h2', { text: 'De dónde sale la música' }), radio('manual', 'La barra pone cada canción'), radio('spotify', 'Spotify del local, automático')));
+      if (isSp) {
+        const acc = h('section', { class: 'card' }, h('h2', { text: 'Cuenta de Spotify' }));
+        if (SP.connected(venueId)) {
+          const who = h('p', { text: 'Conectada en este equipo.' });
+          SP.call(venueId, 'GET', '/me').then(me => { who.textContent = 'Conectada: ' + (me.display_name || me.id) + (me.product && me.product !== 'premium' ? '. Esta cuenta no es Premium y no va a poder reproducir.' : '.'); }).catch(() => {});
+          acc.append(who, h('button', { class: 'btn', type: 'button', text: 'Desconectar', onclick: () => { SP.logout(venueId); if (spPlayer) { try { spPlayer.disconnect(); } catch {} } spState = 'idle'; musRender(); spRender(); } }));
+        } else {
+          const cid = h('input', { type: 'text', id: 'cid', autocomplete: 'off', spellcheck: 'false' }); cid.value = CONFIG.SPOTIFY_CLIENT_ID || data.settings.sp_client || '';
+          const err = h('p', { class: 'err', role: 'alert' });
+          if (!CONFIG.SPOTIFY_CLIENT_ID) acc.append(h('label', { for: 'cid', text: 'Client ID de la app de Spotify' }), cid,
+            h('p', { class: 'hint', text: 'Al crear la app en developer.spotify.com, registra esta dirección como Redirect URI:' }), h('p', { class: 'link', style: 'margin-top:8px', text: base }));
+          acc.append(h('button', { class: 'btn primary', type: 'button', text: 'Conectar Spotify', onclick: async () => {
+            const id = cid.value.trim(); if (!/^[a-f0-9]{32}$/i.test(id)) { err.textContent = 'El Client ID tiene 32 letras y números. Cópialo desde la app en developer.spotify.com.'; return; }
+            if (id !== data.settings.sp_client) { const r = await saveSet({ sp_client: id }); if (!r.ok) return; }
+            SP.login(venueId, id).catch(() => { err.textContent = 'Este navegador no permite iniciar la conexión. Abre el panel con https.'; }); } }), err);
+        }
+        kids.push(acc);
+        if (SP.connected(venueId)) {
+          const pl = h('input', { type: 'text', id: 'pl', placeholder: 'https://open.spotify.com/playlist/…', autocomplete: 'off' }), err = h('p', { class: 'err', role: 'alert' });
+          const btn = h('button', { class: 'btn primary', type: 'button', text: 'Importar playlist', onclick: async () => {
+            err.textContent = ''; btn.disabled = true; btn.textContent = 'Importando…';
+            try { const res = await SP.importPlaylist(venueId, pl.value);
+              if (res.songs.length < 2) throw new Error('Esa playlist tiene menos de 2 canciones disponibles.');
+              const r = await saveSet({ sp_playlist: res.uri, sp_name: res.name }, res.songs);
+              if (r.ok) { ta.value = data.songs.map(fmtLine).join('\n'); upd(); toast(res.songs.length + ' canciones importadas'); musRender(); spRender(); }
+            } catch (e) { err.textContent = e.status === 403 ? 'Spotify solo entrega playlists creadas por esta cuenta. Crea o copia la playlist en la cuenta del local.' : e.status === 404 ? 'No se encontró esa playlist.' : (e.message || 'No se pudo importar.'); }
+            btn.disabled = false; btn.textContent = 'Importar playlist'; } });
+          kids.push(h('section', { class: 'card' }, h('h2', { text: 'Playlist del local' }),
+            h('p', { text: data.settings.sp_playlist ? (data.settings.sp_name || 'Playlist') + ': ' + data.songs.filter(x => x.u).length + ' canciones. De aquí salen las opciones de cada ronda y la música de fondo.' : 'Pega el enlace de la playlist. De ahí salen las opciones de cada ronda y la música de fondo.' }),
+            h('label', { for: 'pl', text: 'Enlace de la playlist' }), pl, h('p', { class: 'hint', text: 'Debe ser una playlist creada por la cuenta conectada.' }), h('div', { class: 'row', style: 'margin-top:12px' }, btn), err));
+        }
+      }
+      panes.music.replaceChildren(...kids);
+    }
+
+    // --- historial ---
+    const histSum = h('p', { class: 'hint', style: 'margin:0 0 12px' }), histList = h('ol', { class: 'hl' });
+    const hhmm = iso => { const d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    const dayOf = iso => new Date(iso).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+    async function loadHistory() {
+      const r = await safe(api.rpc('admin_history', { p_id: venueId, p_pin: pin }));
+      if (!r.ok) { histSum.textContent = errText(r); return; }
+      histSum.textContent = r.items.length ? 'Últimas 24 horas: ' + r.rounds_24h + (r.rounds_24h === 1 ? ' canción elegida' : ' canciones elegidas') + ' y ' + r.votes_24h + (r.votes_24h === 1 ? ' voto.' : ' votos.') : 'Todavía no hay canciones elegidas. Aparecen aquí cuando confirmas "Ya está sonando".';
+      let day = null; const rows = [];
+      for (const it of r.items) {
+        const d = dayOf(it.at); if (d !== day) { day = d; rows.push(h('li', { class: 'hl-day', text: d })); }
+        rows.push(h('li', { class: 'hl-row' }, h('span', { class: 'hl-time', text: hhmm(it.at) }), h('span', { class: 'hl-song' }, h('b', { text: it.song.t }), it.song.a ? h('span', { text: it.song.a }) : null), h('span', { class: 'hl-votes', text: it.req ? (it.votes === 1 ? '1 voto' : it.votes + ' votos') : it.total ? ofVotes(it.votes, it.total) : 'Sin votos' })));
+      }
+      histList.replaceChildren(...rows);
+    }
+    panes.history.append(h('section', { class: 'card' }, h('h2', { text: 'Canciones elegidas por el público' }), histSum, histList,
+      h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn', type: 'button', text: 'Copiar lista', onclick: async () => {
+        const txt = [...histList.querySelectorAll('.hl-row')].map(li => li.querySelector('.hl-time').textContent + '  ' + li.querySelector('b').textContent + (li.querySelector('.hl-song span') ? ' - ' + li.querySelector('.hl-song span').textContent : '') + '  (' + li.querySelector('.hl-votes').textContent + ')').join('\n');
+        if (!txt) { toast('No hay nada que copiar todavía.'); return; }
+        try { await navigator.clipboard.writeText(txt); toast('Copiado'); } catch { toast('No se pudo copiar desde este navegador.'); } } }))));
+
+    // --- canciones ---
+    const ta = h('textarea', { id: 'songs', spellcheck: 'false' }); ta.value = data.songs.map(fmtLine).join('\n');
+    const cnt = h('p', { class: 'hint' }), upd = () => { cnt.textContent = parseList(ta.value).length + ' canciones. Una por línea, en formato Artista - Canción.'; };
+    ta.addEventListener('input', upd); upd();
+    const played = h('p', { class: 'hint' }), setPlayed = () => { played.textContent = data.played ? data.played + ' ya sonaron y no saldrán como candidatas hasta que las habilites.' : 'Todas las canciones están disponibles.'; };
+    setPlayed();
+    panes.songs.append(h('section', { class: 'card' }, h('h2', { text: 'Lista de canciones del local' }),
+      h('p', { class: 'hint', style: 'margin:0 0 10px', text: 'Cada ronda saca opciones al azar de esta lista. Solo pon canciones que quieras que suenen.' }),
+      h('label', { class: 'sr', for: 'songs', text: 'Canciones' }), ta, cnt,
+      h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn primary', type: 'button', text: 'Guardar lista', onclick: async () => {
+        const known = new Map(data.songs.map(x => [songKey(x), x])), songs = parseList(ta.value).map(x => known.get(songKey(x)) || x); if (songs.length < 2) { toast(ERR.LISTA_CORTA); return; }
+        const r = await act('admin_save', { p_name: data.name, p_songs: songs, p_settings: data.settings }); if (r.ok) { await reload(); upd(); toast('Lista guardada'); } } }))),
+      h('section', { class: 'card' }, h('h2', { text: 'Canciones que ya sonaron' }), played,
+        h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn', type: 'button', text: 'Habilitarlas de nuevo', onclick: async () => { const r = await act('admin_reset_played'); if (r.ok) { await reload(); setPlayed(); toast('Listo'); } } }))));
+
+    // --- ajustes ---
+    const nm = h('input', { type: 'text', id: 'nm', maxlength: '60' }); nm.value = data.name;
+    const cs = h('select', { id: 'cs' }, [2, 3, 4, 5, 6].map(n => h('option', { value: n, text: n + ' canciones' }))); cs.value = String(data.settings.cands);
+    const sec = h('select', { id: 'sec' }, [45, 60, 90, 120, 150, 180, 240, 300].map(n => h('option', { value: n, text: durLabel(n) })));
+    sec.value = String(data.settings.secs); if (sec.value !== String(data.settings.secs)) sec.prepend(h('option', { value: data.settings.secs, text: durLabel(data.settings.secs), selected: true }));
+    const WAITS = [0, 15, 30, 45, 60, 90, 120, 180, 300], curW = +data.settings.wait || 0;
+    const wt = h('select', { id: 'wt' }, (WAITS.includes(curW) ? WAITS : [...WAITS, curW].sort((a, b) => a - b)).map(n => h('option', { value: n, text: n ? durLabel(n) : 'Sin pausa' }))); wt.value = String(curW);
+    const au = h('input', { type: 'checkbox', id: 'au' }); au.checked = data.settings.auto !== false;
+    {
+      const md = ['pedidos', 'rondas'].map(m => { const i = h('input', { type: 'radio', name: 'mode', value: m }); i.checked = (data.settings.mode || (DEMO ? 'pedidos' : 'rondas')) === m; return i; });
+      const adsIn = h('textarea', { id: 'ads-in', class: 'mini', placeholder: '2x1 en mojitos | Hasta las 22:00' }); adsIn.value = (data.settings.ads || []).map(a => a.t + (a.s ? ' | ' + a.s : '')).join('\n');
+      const toAds = v => v.split('\n').map(l => l.split('|')).map(p => ({ t: (p[0] || '').trim(), s: (p[1] || '').trim() })).filter(a => a.t);
+      const brIn = h('textarea', { id: 'br-in', class: 'mini', placeholder: 'Marca | mensaje' }); brIn.value = (data.settings.brand || []).map(a => a.t + (a.s ? ' | ' + a.s : '')).join('\n');
+      const stats = Object.entries(data.ad_stats || {}).sort((a, b) => b[1] - a[1]);
+      const blIn = h('textarea', { id: 'bl-in', class: 'mini', placeholder: 'Un artista o palabra por línea' }); blIn.value = (data.settings.block || []).join('\n');
+      panes.settings.append(h('section', { class: 'card' }, h('h2', { text: 'Cómo participa el público' }),
+        h('label', { class: 'check', style: 'margin-top:0' }, md[0], 'Pedidos: buscan, piden y votan la cola'),
+        h('label', { class: 'check' }, md[1], 'Rondas: tú propones opciones y ellos eligen'),
+        h('label', { for: 'ads-in', style: 'margin-top:18px', text: 'Anuncios del local' }), adsIn,
+        DEMO ? h('label', { for: 'br-in', style: 'margin-top:18px', text: 'Anuncios de marca (los administra Jukebox)' }) : '', DEMO ? brIn : '',
+        stats.length ? h('ul', { class: 'stat', 'aria-label': 'Veces que se mostró cada anuncio' }, stats.map(([k, n]) => h('li', null, h('span', { text: k }), h('b', { text: String(n) })))) : '',
+        h('label', { for: 'bl-in', style: 'margin-top:18px', text: 'Lista negra' }), blIn,
+        h('button', { class: 'btn primary', type: 'button', style: 'margin-top:14px', text: 'Guardar', onclick: async () => {
+          const r = await saveSet({ mode: md[1].checked ? 'rondas' : 'pedidos', ads: toAds(adsIn.value), brand: toAds(brIn.value), block: blIn.value.split('\n').map(x => x.trim()).filter(Boolean) });
+          if (r.ok) { key = null; toast('Guardado'); musRender(); refresh(); } } })));
+    }
+    panes.settings.append(h('section', { class: 'card' }, h('h2', { text: 'Ajustes de las rondas' }),
+      h('label', { for: 'nm', text: 'Nombre del local' }), nm,
+      h('label', { for: 'cs', text: 'Opciones por ronda' }), cs,
+      h('label', { for: 'sec', text: 'Duración de cada ronda' }), sec,
+      h('p', { class: 'hint', text: 'Conviene que cierre un poco antes de que termine la canción que suena.' }),
+      h('label', { class: 'check', for: 'au' }, au, 'Abrir la siguiente ronda al confirmar la canción'),
+      h('label', { for: 'wt', text: 'Pausa antes de la siguiente ronda' }), wt,
+      h('p', { class: 'hint', text: 'Tiempo sin votación después de confirmar una canción. Sirve para que la ronda no cierre mucho antes de que termine la canción.' }),
+      h('div', { class: 'row', style: 'margin-top:16px' }, h('button', { class: 'btn primary', type: 'button', text: 'Guardar ajustes', onclick: async () => {
+        const r = await act('admin_save', { p_name: nm.value, p_songs: data.songs, p_settings: { ...data.settings, cands: +cs.value, secs: +sec.value, auto: au.checked, wait: +wt.value } });
+        if (r.ok) { await reload(); title.textContent = data.name; toast('Ajustes guardados'); } } }))));
+
+    // --- QR y enlaces ---
+    const copy = (txt) => h('button', { class: 'btn', type: 'button', text: 'Copiar', onclick: async () => { try { await navigator.clipboard.writeText(txt); toast('Copiado'); } catch { toast('Selecciona el enlace y cópialo a mano.'); } } });
+    const tvIn = h('input', { type: 'text', id: 'tv-code', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '8', placeholder: 'ABC 123', style: 'text-transform:uppercase;letter-spacing:.12em' });
+    panes.share.append(h('section', { class: 'card' }, h('h2', { text: 'Conectar un televisor' }),
+      h('p', { text: 'En el navegador del televisor abre ' + (DEMO ? 'tu-dominio.cl/?tv' : base.replace(/^https?:\/\//, '') + '?tv') + ' y escribe aquí el código que aparece.' }),
+      h('form', { class: 'row', onsubmit: async e => { e.preventDefault(); const r = await act('admin_tv_link', { p_code: tvIn.value }); if (r.ok) { tvIn.value = ''; toast('Televisor conectado'); } } },
+        h('label', { class: 'sr', for: 'tv-code', text: 'Código del televisor' }), tvIn, h('button', { class: 'btn primary', type: 'submit', text: 'Conectar' }))));
+    panes.share.append(
+      h('section', { class: 'card' }, h('h2', { text: 'QR para las mesas' }), h('div', { class: 'qr-mini' }, qrSvg(guestUrl)),
+        h('div', { class: 'row', style: 'margin-top:12px' }, h('a', { class: 'btn primary', href: viewUrl('qr'), target: DEMO ? null : '_blank', text: 'Abrir versión para imprimir' }))),
+      h('section', { class: 'card' }, h('h2', { text: 'Enlace para invitados' }), h('p', { class: 'link', text: guestUrl }), copy(guestUrl)),
+      h('section', { class: 'card' }, h('h2', { text: 'Pantalla del local (TV o proyector)' }), h('p', { class: 'link', text: DEMO ? 'Pestaña Pantalla de esta demo' : viewUrl('pantalla') }),
+        h('div', { class: 'row' }, h('a', { class: 'btn', href: viewUrl('pantalla'), target: DEMO ? null : '_blank', text: 'Abrir pantalla' }), DEMO ? null : copy(viewUrl('pantalla')))));
+
+    musRender(); spRender();
+    const spBack = q.get('sp'); if (spBack) { tab = 'music'; toast(spBack === 'ok' ? 'Spotify conectado' : 'No se conectó Spotify'); }
+    show();
+    startPolling(2000);
+  }
+
+  if (!pin) gate(); else reload().then(r => { if (r.ok) app(); else { out(); gate(r.error === 'RED' ? ERR.RED : ''); } });
+}
+
+// =====================================================================
+// PANTALLA: emparejar un televisor con un código
+// =====================================================================
+function viewPair(root) {
+  const code = h('p', { class: 'pair-code', 'aria-live': 'polite', text: '······' }), msg = h('p', { class: 'pair-msg', text: 'En el panel de tu local, entra a Compartir y escribe este código.' });
+  const wrap = h('div', { class: 'tv grain pair', 'data-art': 'tv' }, h('div', { class: 'pair-box' }, wordmark('lg'), code, msg));
+  root.replaceChildren(wrap); ART(wrap);
+  const go = v => { store.set('jb-tv-venue', v); if (DEMO) location.hash = '#pantalla'; else location.replace(base + '?l=' + v + '&tv'); };
+  let c = null, t = null;
+  const tick = async () => {
+    if (!wrap.isConnected) { clearInterval(t); return; }
+    if (!c) { const r = await safe(api.rpc('tv_new', {})); if (r.ok) { c = r.code; code.textContent = c.slice(0, 3) + ' ' + c.slice(3); } else { msg.textContent = ERR.RED; return; } }
+    const r = await safe(api.rpc('tv_poll', { p_code: c })); if (r.ok && r.venue) { clearInterval(t); go(r.venue); } else if (r.error === 'CODIGO') c = null;
+  };
+  tick(); t = setInterval(tick, 3000);
+}
+
+// =====================================================================
+// QR IMPRIMIBLE
+// =====================================================================
+function viewQR(root) {
+  const venue = h('p', { class: 'venue' });
+  root.replaceChildren(h('div', { class: 'qrp grain', 'data-art': 'poster' }, h('div', { class: 'poster' },
+    wordmark('md'), h('h1', { class: 'a', text: 'Vota la próxima canción' }), h('p', { text: 'Escanea el código y vota. La más votada suena después.' }), qrSvg(guestUrl), venue,
+    h('button', { class: 'btn primary noprint', type: 'button', text: 'Imprimir', onclick: () => { try { window.print(); } catch {} if (DEMO) toast('En la versión instalada este botón abre la impresión.'); } }))));
+  ART(root.firstChild);
+    onState = st => { if (st && st.venue) venue.textContent = st.venue.name; };
+  startPolling(30000);
+}
+
+// =====================================================================
+// RUTEO
+// =====================================================================
+const appEl = document.getElementById('app');
+function route() {
+  if (DEMO) { const k = location.hash.slice(1); return ['invitado', 'pantalla', 'panel', 'qr', 'tv'].includes(k) ? k : 'invitado'; }
+  return q.has('tv') ? 'pantalla' : q.has('admin') ? 'panel' : q.has('qr') ? 'qr' : 'invitado';
+}
+function mount() {
+  onState = null; clearInterval(poll);
+  if (DEMO && simOn() && !simTimer) setSim(true);
+  const view = route(), root = h('div');
+  const parts = [];
+  if (DEMO) parts.push(h('nav', { class: 'demo noprint', 'aria-label': 'Vistas de la demo' },
+    [['invitado', 'Celular del invitado'], ['pantalla', 'Pantalla del local'], ['panel', 'Panel del local'], ['qr', 'QR imprimible']].map(([k, t]) => h('a', { href: '#' + k, text: t, 'aria-current': k === view ? 'page' : null })),
+    h('p', { text: 'Demo: los datos viven en este navegador.' })));
+  parts.push(root);
+  appEl.replaceChildren(...parts);
+  if (!DEMO && !venueId && q.has('tv')) { const v = store.get('jb-tv-venue'); if (v && !q.has('nuevo')) { location.replace(base + '?l=' + v + '&tv'); return; } viewPair(root); return; }
+  if (!venueId) { root.replaceChildren(h('div', { class: 'g' }, h('div', { class: 'col' }, h('div', { class: 'msg', style: 'display:grid;justify-items:center;gap:18px' }, wordmark('md'), h('p', { text: 'Escanea el código QR de tu local para votar.' }))))); return; }
+  ({ invitado: viewGuest, pantalla: viewTV, panel: viewPanel, qr: viewQR, tv: viewPair })[view](root);
+}
+addEventListener('hashchange', () => { if (DEMO) mount(); });
+if (!DEMO && q.has('state') && (q.has('code') || q.has('error'))) {
+  // Vuelta desde Spotify: en modo pedidos el permiso se guarda en el servidor; en rondas, en este navegador.
+  const v = (q.get('state') || '').toLowerCase().replace(/[^a-z0-9-]/g, ''), back = r => location.replace(base + '?l=' + v + '&admin&sp=' + r);
+  if (q.has('code')) SP.finish(q.get('code')).then(() => back('ok')).catch(() => back('error')); else back('cancel');
+} else mount();
+}
+</script>
+</body>
+</html>
